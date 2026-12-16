@@ -46,7 +46,7 @@ jobs:
       # Frontend logic coverage (threshold enforced in vitest.config.ts).
       - run: npm run coverage
       # Rust core coverage, excluding the network I/O adapters.
-      - run: cargo llvm-cov -p nestbox-core --ignore-filename-regex 'mail/(imap|smtp)\.rs' --fail-under-lines 80
+      - run: npm run coverage:rust
 
   e2e:
     runs-on: ubuntu-latest
