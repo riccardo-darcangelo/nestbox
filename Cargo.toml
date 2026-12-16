@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+authors = ["Riccardo D'Arcangelo"]
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+chrono = { version = "0.4.46", features = ["serde"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+mail-parser = "1.0.6"
+imap = "2"
+native-tls = "0.2.18"
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "native-tls", "builder"] }

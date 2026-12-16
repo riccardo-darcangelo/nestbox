@@ -1,0 +1,22 @@
+[package]
+name = "nestbox-core"
+description = "Native core of Nestbox: storage, mail sync, IMAP/SMTP — independent of the UI shell."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "nestbox_core"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+rusqlite.workspace = true
+mail-parser.workspace = true
+imap.workspace = true
+native-tls.workspace = true
+lettre.workspace = true
