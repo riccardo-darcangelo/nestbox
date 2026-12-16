@@ -1,0 +1,27 @@
+# Node / Angular
+node_modules/
+dist/
+out-tsc/
+.angular/
+*.log
+npm-debug.log*
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Local data & secrets
+*.local
+.env
+*.sqlite
+*.sqlite-*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+
+# Rust workspace target (repo root)
+/target/
+
+# JetBrains IDE
+.idea/
