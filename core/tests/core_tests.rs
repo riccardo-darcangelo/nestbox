@@ -174,3 +174,90 @@ fn secret_store_roundtrip() {
     s.delete("a1").unwrap();
     assert!(s.load("a1").is_err());
 }
+
+use nestbox_core::error::CoreError;
+use nestbox_core::mail::message;
+
+#[test]
+fn error_display_constructors_and_serialize() {
+    assert!(CoreError::imap("x").to_string().contains("IMAP"));
+    assert!(CoreError::smtp("y").to_string().contains("SMTP"));
+    assert_eq!(
+        CoreError::Invalid("z".into()).to_string(),
+        "invalid input: z"
+    );
+    let json = serde_json::to_string(&CoreError::NotFound("a".into())).unwrap();
+    assert_eq!(json, "\"not found: a\"");
+}
+
+#[test]
+fn new_account_validation() {
+    assert!(new_account().validate().is_ok());
+    let mut a = new_account();
+    a.email = "noat".into();
+    assert!(a.validate().is_err());
+    let mut b = new_account();
+    b.imap_host = String::new();
+    assert!(b.validate().is_err());
+    let mut c = new_account();
+    c.imap_port = 0;
+    assert!(c.validate().is_err());
+}
+
+#[test]
+fn folder_role_from_as_str_and_classify() {
+    assert_eq!(FolderRole::from("sent".to_string()), FolderRole::Sent);
+    assert_eq!(FolderRole::from("weird".to_string()), FolderRole::Custom);
+    assert_eq!(FolderRole::Inbox.as_str(), "inbox");
+    assert_eq!(FolderRole::Drafts.as_str(), "drafts");
+    assert_eq!(FolderRole::classify("Papierkorb"), FolderRole::Trash);
+    assert_eq!(FolderRole::classify("Archive"), FolderRole::Archive);
+    assert_eq!(FolderRole::classify("Drafts"), FolderRole::Drafts);
+}
+
+#[test]
+fn account_serde_roundtrip() {
+    let db = Database::in_memory().unwrap();
+    let acc = db.insert_account("a1", &new_account()).unwrap();
+    let json = serde_json::to_string(&acc).unwrap();
+    assert!(json.contains("\"imapHost\""));
+    assert!(json.contains("r@darcdesign.de"));
+}
+
+#[test]
+fn core_lists_and_add_account_rejects_invalid() {
+    let db = Database::in_memory().unwrap();
+    db.insert_account("a1", &new_account()).unwrap();
+    let core = Core {
+        db,
+        secrets: InMemorySecretStore::default(),
+    };
+    assert_eq!(core.list_accounts().unwrap().len(), 1);
+    assert!(core.list_folders("a1").unwrap().is_empty());
+    let mut bad = new_account();
+    bad.email = "nope".into();
+    assert!(core.add_account(bad, "pw").is_err());
+}
+
+#[test]
+fn parse_handles_html_and_attachments() {
+    let raw = concat!(
+        "From: Sender <a@b.com>\r\nSubject: S\r\n",
+        "Content-Type: multipart/mixed; boundary=X\r\n\r\n",
+        "--X\r\nContent-Type: text/html\r\n\r\n<p>hello</p>\r\n",
+        "--X\r\nContent-Type: application/octet-stream\r\n",
+        "Content-Disposition: attachment; filename=\"f.bin\"\r\n\r\nDATA\r\n--X--\r\n",
+    );
+    let p = message::parse(raw.as_bytes());
+    assert_eq!(p.subject, "S");
+    assert_eq!(p.from_address, "a@b.com");
+    assert!(p.html.is_some());
+    assert!(p.has_attachments);
+}
+
+#[test]
+fn parse_empty_input_is_safe() {
+    let p = message::parse(b"");
+    assert_eq!(p.subject, "");
+    assert!(p.text.is_none());
+}
