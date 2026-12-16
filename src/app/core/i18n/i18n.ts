@@ -1,5 +1,6 @@
 import { Injectable, signal, effect } from '@angular/core';
 import { Locale, LOCALES } from './locales';
+import { translate } from './translate';
 import { de } from './dict/de';
 import { en } from './dict/en';
 import { es } from './dict/es';
@@ -26,8 +27,7 @@ export class I18n {
 
   // Missing key falls back to English, then to the key itself.
   t(key: string): string {
-    const l = this.lang();
-    return DICTS[l][key] ?? en[key] ?? key;
+    return translate(DICTS, en, this.lang(), key);
   }
 
   private initial(): Locale {

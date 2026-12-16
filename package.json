@@ -17,7 +17,8 @@
     "test:unit": "vitest run",
     "e2e": "playwright test",
     "coverage": "vitest run --coverage",
-    "prepush": "npm run lint && cargo fmt --all --check && cargo clippy -p nestbox-core -- -D warnings && cargo test -p nestbox-core && npm run coverage"
+    "prepush": "npm run lint && cargo fmt --all --check && cargo clippy -p nestbox-core -- -D warnings && npm run coverage && npm run coverage:rust",
+    "coverage:rust": "cargo llvm-cov -p nestbox-core --ignore-filename-regex \"mail/(imap|smtp)\\.rs\" --fail-under-lines 80"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",

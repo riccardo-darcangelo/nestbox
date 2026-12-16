@@ -8,8 +8,13 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html'],
       reportsDirectory: 'coverage',
-      include: ['src/app/**/*.ts'],
-      exclude: ['**/*.spec.ts', 'src/main.ts'],
+      // Framework-independent logic. Angular components/services are covered by e2e.
+      include: [
+        'src/app/core/search.ts',
+        'src/app/core/i18n/translate.ts',
+        'src/app/core/theme/theme-vars.ts',
+      ],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
 });
