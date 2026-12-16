@@ -1,5 +1,7 @@
 name: Release
 
+# Runs only when you start it manually. When you have a release-ready version,
+# uncomment the push trigger below to build + publish on every push to main.
 on:
   workflow_dispatch:
   # push:
@@ -9,32 +11,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.bump.outputs.new_version }}
-      tag: ${{ steps.bump.outputs.new_tag }}
-      changelog: ${{ steps.bump.outputs.changelog }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      # Compute next semver from conventional commits (no tag created yet).
-      - id: bump
-        uses: mathieudutour/github-tag-action@v6.2
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          default_bump: patch
-          tag_prefix: v
-          dry_run: true
-
   release:
-    needs: version
-    if: needs.version.outputs.tag != ''
     strategy:
       fail-fast: false
       matrix:
@@ -55,13 +36,10 @@ jobs:
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
             librsvg2-dev libssl-dev libxdo-dev patchelf build-essential file
 
-      - name: Set version ${{ needs.version.outputs.version }}
+      # Version is the source of truth from the manifests (bumped on develop).
+      - id: v
         shell: bash
-        run: |
-          V="${{ needs.version.outputs.version }}"
-          npm version "$V" --no-git-tag-version --allow-same-version
-          node -e "const f='src-tauri/tauri.conf.json',fs=require('fs');const j=JSON.parse(fs.readFileSync(f));j.version='$V';fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
-          node -e "const f='Cargo.toml',fs=require('fs');let s=fs.readFileSync(f,'utf8');s=s.replace(/^version = \".*\"/m,'version = \"$V\"');fs.writeFileSync(f,s)"
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - run: npm ci
       - run: cargo test -p nestbox-core
@@ -71,8 +49,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ needs.version.outputs.tag }}
-          releaseName: Nestbox ${{ needs.version.outputs.tag }}
-          releaseBody: ${{ needs.version.outputs.changelog }}
+          tagName: v${{ steps.v.outputs.version }}
+          releaseName: Nestbox v${{ steps.v.outputs.version }}
+          releaseBody: "Linux and Windows installers. See CHANGELOG.md for changes."
           releaseDraft: false
           prerelease: false

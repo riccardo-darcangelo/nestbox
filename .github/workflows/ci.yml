@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-develop
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: npm ci
+      - run: npm run lint
+      - run: cargo fmt --all --check
+      - run: cargo clippy -p nestbox-core -- -D warnings
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: cargo test -p nestbox-core
+      - run: npm run test:unit
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  version:
+    needs: [lint, unit, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Fill the changelog and compute the next semver from conventional commits.
+      - id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --bump -o CHANGELOG.md
+      - name: Apply version to manifests
+        shell: bash
+        run: |
+          V="$(echo '${{ steps.cliff.outputs.version }}' | sed 's/^v//')"
+          [ -z "$V" ] && exit 0
+          npm version "$V" --no-git-tag-version --allow-same-version
+          node -e "const f='src-tauri/tauri.conf.json',fs=require('fs');const j=JSON.parse(fs.readFileSync(f));j.version='$V';fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+          node -e "const f='Cargo.toml',fs=require('fs');let s=fs.readFileSync(f,'utf8');s=s.replace(/^version = \".*\"/m,'version = \"$V\"');fs.writeFileSync(f,s)"
+      - name: Commit bump
+        shell: bash
+        run: |
+          V="$(echo '${{ steps.cliff.outputs.version }}' | sed 's/^v//')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md package.json package-lock.json src-tauri/tauri.conf.json Cargo.toml
+          git diff --cached --quiet && { echo "nothing to bump"; exit 0; }
+          git commit -m "chore(release): $V [skip ci]"
+          git push origin HEAD:develop
