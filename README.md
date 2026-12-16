@@ -71,10 +71,6 @@ cargo test -p nestbox-core
 
 Linux installers (`.deb`, `.rpm`, `.AppImage`) must be built on Linux, not on Windows.
 
-**CI (recommended, no Linux machine needed):** the workflow
-`.github/workflows/linux-build.yml` builds on Ubuntu and uploads the packages as
-artifacts. Trigger it from the Actions tab or by pushing a `v*` tag.
-
 **Locally on Linux (Ubuntu/Debian):**
 
 ```bash
@@ -108,6 +104,27 @@ Translations live in `src/app/core/i18n/dict/`. To add or complete a language,
 copy the keys from `en.ts` into the target file (e.g. `es.ts`) and translate the
 values. Missing keys fall back to English. The language is selectable on first
 run and in Settings.
+
+## Branching
+
+- `develop` is the working branch. Do day-to-day work and feature branches here.
+- `main` is the release branch. Merge into `main` only when a version is release-ready.
+
+## Releases and versioning
+
+Releases are built by `.github/workflows/release.yml` on GitHub Actions: it builds
+the **Linux** (`.deb`, `.rpm`, `.AppImage`) and **Windows** (`.msi`, NSIS `.exe`)
+installers and publishes them as a GitHub Release.
+
+The version is derived automatically from the commit history using
+[Conventional Commits](https://www.conventionalcommits.org): `feat:` bumps the
+minor version, `fix:` the patch version, a `!` or `BREAKING CHANGE` the major
+version. No manual version editing is needed.
+
+The workflow currently runs **only when started manually** (Actions tab, "Run
+workflow"), so nothing ships by accident. When the first release-ready version is
+there, uncomment the `push: branches: [main]` trigger in the workflow to publish a
+release on every push to `main`.
 
 ## Contributing
 

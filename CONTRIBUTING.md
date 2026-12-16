@@ -28,3 +28,10 @@ the right to submit the code under the terms above.
 
 See `README.md` for setup, build and test instructions. Keep changes small and
 focused, and add a test for non-trivial logic.
+
+## Branching and commit messages
+
+- Work on `develop` (and feature branches off it). `main` is the release branch.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org):
+  `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `ci:`. They drive the automatic
+  version bump, so keep the type accurate.
