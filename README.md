@@ -119,7 +119,7 @@ installers and publishes them as a GitHub Release.
 The version is derived automatically from the commit history using
 [Conventional Commits](https://www.conventionalcommits.org): `feat:` bumps the
 minor version, `fix:` the patch version, a `!` or `BREAKING CHANGE` the major
-version. No manual version editing is needed.
+version. No manual version editing is needed. Notable changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 The workflow currently runs **only when started manually** (Actions tab, "Run
 workflow"), so nothing ships by accident. When the first release-ready version is

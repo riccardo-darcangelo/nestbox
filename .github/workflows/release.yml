@@ -1,7 +1,5 @@
 name: Release
 
-# Runs only when you start it manually. When you have a release-ready version,
-# uncomment the push trigger below to build + publish on every push to main.
 on:
   workflow_dispatch:
   # push:
