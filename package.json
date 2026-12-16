@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Nestbox — lokaler, quelloffener Desktop-E-Mail-Client für alle Postfächer",
   "author": "Riccardo D'Arcangelo (DARCDESIGN)",
-  "license": "GPL-3.0-or-later",
+  "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",
   "scripts": {
