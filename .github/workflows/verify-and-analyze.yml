@@ -1,8 +1,5 @@
 name: Verify and analyze
 
-# Sequential pipeline on develop and pull requests, plus a weekly scan:
-# lint -> unit -> e2e -> CodeQL. No version bump, no commits: versioning
-# happens in the Release workflow.
 on:
   push:
     branches: [develop]
