@@ -394,3 +394,96 @@ fn model_serialization_and_all_roles() {
     assert_eq!(FolderRole::classify("Junk"), FolderRole::Spam);
     assert_eq!(FolderRole::classify("Deleted Items"), FolderRole::Trash);
 }
+
+use nestbox_core::model::Draft;
+use std::net::TcpListener;
+
+// A port that is immediately closed, so any connection is refused at once.
+fn dead_port() -> u16 {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let p = l.local_addr().unwrap().port();
+    drop(l);
+    p
+}
+
+fn local_account() -> NewAccount {
+    let mut a = new_account();
+    a.imap_host = "127.0.0.1".into();
+    a.imap_port = dead_port();
+    a.smtp_host = "127.0.0.1".into();
+    a.smtp_port = dead_port();
+    a
+}
+
+#[test]
+fn add_account_public_rolls_back_without_server() {
+    let core = Core {
+        db: Database::in_memory().unwrap(),
+        secrets: InMemorySecretStore::default(),
+    };
+    assert!(core.add_account(local_account(), "pw").is_err());
+    assert!(core.list_accounts().unwrap().is_empty());
+}
+
+#[test]
+fn sync_account_public_errors_without_server() {
+    let db = Database::in_memory().unwrap();
+    db.insert_account("a1", &local_account()).unwrap();
+    let core = Core {
+        db,
+        secrets: InMemorySecretStore::default(),
+    };
+    core.secrets.store("a1", "pw").unwrap();
+    assert!(core.sync_account("a1").is_err());
+}
+
+#[test]
+fn send_message_public_errors_without_server() {
+    let db = Database::in_memory().unwrap();
+    db.insert_account("a1", &local_account()).unwrap();
+    let core = Core {
+        db,
+        secrets: InMemorySecretStore::default(),
+    };
+    core.secrets.store("a1", "pw").unwrap();
+    let draft = Draft {
+        account_id: "a1".into(),
+        to: "x@y.z".into(),
+        cc: None,
+        bcc: None,
+        subject: "S".into(),
+        body: "B".into(),
+    };
+    assert!(core.send_message(draft).is_err());
+}
+
+#[test]
+fn file_backed_open_persists() {
+    let path = std::env::temp_dir().join(format!("nestbox-test-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    {
+        let db = Database::open(&path).unwrap();
+        db.insert_account("a1", &new_account()).unwrap();
+        assert_eq!(db.list_accounts().unwrap().len(), 1);
+    }
+    let core = Core::open(&path, InMemorySecretStore::default()).unwrap();
+    assert_eq!(core.list_accounts().unwrap().len(), 1);
+    for ext in ["sqlite", "sqlite-wal", "sqlite-shm"] {
+        let _ = std::fs::remove_file(path.with_extension(ext));
+    }
+}
+
+#[test]
+fn folder_role_from_all_variants() {
+    for (s, expected) in [
+        ("inbox", FolderRole::Inbox),
+        ("sent", FolderRole::Sent),
+        ("drafts", FolderRole::Drafts),
+        ("archive", FolderRole::Archive),
+        ("trash", FolderRole::Trash),
+        ("spam", FolderRole::Spam),
+        ("other", FolderRole::Custom),
+    ] {
+        assert_eq!(FolderRole::from(s.to_string()), expected);
+    }
+}
