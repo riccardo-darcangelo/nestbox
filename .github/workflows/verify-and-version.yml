@@ -1,5 +1,8 @@
-name: Continuous Integration
+name: Verify and version
 
+# Lint, unit tests, e2e. On develop only, bump the version afterwards.
+# This workflow never bumps on main: main pushes don't trigger it (only PRs do,
+# and the version job is gated to a direct push on develop).
 on:
   push:
     branches: [develop]
@@ -10,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: verify-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -64,6 +67,7 @@ jobs:
 
   version:
     needs: e2e
+    # Bump only on a direct push to develop. Never on main, never on pull requests.
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
