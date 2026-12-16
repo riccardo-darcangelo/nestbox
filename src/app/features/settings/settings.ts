@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular component, covered by Playwright e2e */
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';

@@ -5,14 +5,22 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     environment: 'node',
     coverage: {
-      provider: 'v8',
+      provider: 'istanbul',
+      all: true,
       reporter: ['text', 'html'],
       reportsDirectory: 'coverage',
-      // Framework-independent logic. Angular components/services are covered by e2e.
-      include: [
-        'src/app/core/search.ts',
-        'src/app/core/i18n/translate.ts',
-        'src/app/core/theme/theme-vars.ts',
+      // Measure everything under src/app; UI/framework files opt out via an
+      // `istanbul ignore file` marker (covered by e2e). Pure data/type files
+      // have no logic to test and are excluded here.
+      include: ['src/app/**/*.ts'],
+      exclude: [
+        '**/*.spec.ts',
+        'src/app/core/models.ts',
+        'src/app/core/demo-data.ts',
+        'src/app/core/theme/theme.types.ts',
+        'src/app/core/theme/tokens.ts',
+        'src/app/core/i18n/locales.ts',
+        'src/app/core/i18n/dict/**',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },

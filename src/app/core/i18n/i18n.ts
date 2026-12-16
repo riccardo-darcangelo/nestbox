@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular service, covered by Playwright e2e */
 import { Injectable, signal, effect } from '@angular/core';
 import { Locale, LOCALES } from './locales';
 import { translate } from './translate';

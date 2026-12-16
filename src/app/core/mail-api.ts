@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular service, covered by Playwright e2e */
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from './models';

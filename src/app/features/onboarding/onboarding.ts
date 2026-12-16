@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular component, covered by Playwright e2e */
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';

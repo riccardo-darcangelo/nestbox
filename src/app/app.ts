@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular component, covered by Playwright e2e */
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Logo } from './shared/logo';

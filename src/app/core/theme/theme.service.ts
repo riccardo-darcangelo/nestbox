@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular service, covered by Playwright e2e */
 import { Injectable, signal, computed, effect } from '@angular/core';
 import { NbTheme, Typography, Appearance } from './theme.types';
 import { themeVars } from './theme-vars';
