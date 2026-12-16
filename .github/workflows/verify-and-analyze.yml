@@ -1,4 +1,4 @@
-name: Verify
+name: Verify and analyze
 
 # Sequential pipeline on develop and pull requests, plus a weekly scan:
 # lint -> unit -> e2e -> CodeQL. No version bump, no commits: versioning
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-and-analyze-${{ github.ref }}
   cancel-in-progress: true
 
 env:

@@ -112,8 +112,8 @@ run and in Settings.
 
 ## Continuous integration
 
-Every push to `develop` and every pull request runs the **Verify** workflow
-(`.github/workflows/verify.yml`): lint, unit tests and Playwright e2e, in order.
+Every push to `develop`, every pull request, and a weekly schedule run the **Verify and analyze** workflow
+(`.github/workflows/verify-and-analyze.yml`): lint, unit tests, Playwright e2e and CodeQL analysis, in order.
 It makes no commits.
 
 ## Releases and versioning
