@@ -1,12 +1,15 @@
 name: Verify
 
-# Lint, unit tests and e2e on develop and on pull requests. No version bump,
-# no commits: versioning happens in the Release workflow.
+# Sequential pipeline on develop and pull requests, plus a weekly scan:
+# lint -> unit -> e2e -> CodeQL. No version bump, no commits: versioning
+# happens in the Release workflow.
 on:
   push:
     branches: [develop]
   pull_request:
     branches: [main, develop]
+  schedule:
+    - cron: '27 3 * * 1'
 
 permissions:
   contents: read
@@ -66,3 +69,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+
+  codeql:
+    needs: e2e
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          language: ${{ matrix.language }}
+      - uses: github/codeql-action/analyze@v4
