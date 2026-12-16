@@ -3,12 +3,14 @@ name: CI
 on:
   push:
     branches: [develop]
+  pull_request:
+    branches: [main, develop]
 
 permissions:
   contents: write
 
 concurrency:
-  group: ci-develop
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -52,12 +54,13 @@ jobs:
 
   version:
     needs: [lint, unit, e2e]
+    # Bump only on a direct push to develop, never on pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # Fill the changelog and compute the next semver from conventional commits.
       - id: cliff
         uses: orhun/git-cliff-action@v4
         with:

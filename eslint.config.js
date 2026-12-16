@@ -2,7 +2,13 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', '.angular/', 'node_modules/', 'src-tauri/', 'coverage/', 'playwright-report/', 'test-results/'] },
+  {
+    ignores: [
+      'dist/', '.angular/', 'node_modules/', 'coverage/',
+      'playwright-report/', 'test-results/',
+      'target/', 'src-tauri/target/', 'src-tauri/gen/',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
 );
