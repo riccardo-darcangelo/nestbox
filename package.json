@@ -1,7 +1,7 @@
 {
   "name": "nestbox",
   "version": "0.0.0",
-  "description": "Nestbox \u2014 lokaler, quelloffener Desktop-E-Mail-Client f\u00fcr alle Postf\u00e4cher",
+  "description": "Local, open-source desktop email client for all your mailboxes",
   "author": "Riccardo D'Arcangelo (DARCDESIGN)",
   "license": "AGPL-3.0-or-later",
   "private": true,
