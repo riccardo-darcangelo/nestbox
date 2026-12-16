@@ -25,3 +25,7 @@ Thumbs.db
 
 # JetBrains IDE
 .idea/
+test-results/
+playwright-report/
+blob-report/
+coverage/

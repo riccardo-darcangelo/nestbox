@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { MailApi } from '../../core/mail-api';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from '../../core/models';
+import { matchesQuery } from '../../core/search';
 
 @Component({
   selector: 'nb-mail-shell',
@@ -112,12 +113,7 @@ export class MailShell implements OnInit {
 
   readonly activeMessage = computed(() => this.messages().find((m) => m.id === this.activeMessageId()) ?? null);
   readonly activeFolderName = computed(() => this.folders().find((f) => f.id === this.activeFolderId())?.name ?? 'Inbox');
-  readonly filteredMessages = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const list = this.messages();
-    if (!q) return list;
-    return list.filter((m) => (m.subject + m.fromName + m.fromAddress + m.preview).toLowerCase().includes(q));
-  });
+  readonly filteredMessages = computed(() => this.messages().filter((m) => matchesQuery(m, this.query())));
 
   async ngOnInit(): Promise<void> {
     const accs = await this.api.listAccounts();

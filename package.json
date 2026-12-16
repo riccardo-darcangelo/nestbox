@@ -1,7 +1,7 @@
 {
   "name": "nestbox",
   "version": "0.1.0",
-  "description": "Nestbox — lokaler, quelloffener Desktop-E-Mail-Client für alle Postfächer",
+  "description": "Nestbox \u2014 lokaler, quelloffener Desktop-E-Mail-Client f\u00fcr alle Postf\u00e4cher",
   "author": "Riccardo D'Arcangelo (DARCDESIGN)",
   "license": "AGPL-3.0-or-later",
   "private": true,
@@ -12,7 +12,10 @@
     "watch": "ng build --watch --configuration development",
     "tauri": "tauri",
     "dev": "tauri dev",
-    "bundle": "tauri build"
+    "bundle": "tauri build",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",
@@ -30,6 +33,11 @@
     "@angular/cli": "^22.0.0",
     "@angular/compiler-cli": "^22.0.0",
     "@tauri-apps/cli": "^2.0.0",
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^5.0.0",
+    "@playwright/test": "^1.49.0"
   }
 }
