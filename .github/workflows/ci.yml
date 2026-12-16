@@ -37,9 +37,16 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
       - run: npm ci
-      - run: cargo test -p nestbox-core
-      - run: npm run test:unit
+      # Frontend logic coverage (threshold enforced in vitest.config.ts).
+      - run: npm run coverage
+      # Rust core coverage, excluding the network I/O adapters.
+      - run: cargo llvm-cov -p nestbox-core --ignore-filename-regex 'mail/(imap|smtp)\.rs' --fail-under-lines 80
 
   e2e:
     runs-on: ubuntu-latest
@@ -54,7 +61,6 @@ jobs:
 
   version:
     needs: [lint, unit, e2e]
-    # Bump only on a direct push to develop, never on pull requests.
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
