@@ -1,4 +1,4 @@
-name: CI
+name: Continuous Integration
 
 on:
   push:
@@ -12,6 +12,9 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  NG_CLI_ANALYTICS: 'false'
 
 jobs:
   lint:
@@ -30,6 +33,7 @@ jobs:
       - run: cargo clippy -p nestbox-core -- -D warnings
 
   unit:
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,12 +47,11 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - run: npm ci
-      # Frontend logic coverage (threshold enforced in vitest.config.ts).
       - run: npm run coverage
-      # Rust core coverage, excluding the network I/O adapters.
       - run: npm run coverage:rust
 
   e2e:
+    needs: unit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +63,7 @@ jobs:
       - run: npm run e2e
 
   version:
-    needs: [lint, unit, e2e]
+    needs: e2e
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
