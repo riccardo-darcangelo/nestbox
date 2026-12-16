@@ -34,4 +34,4 @@ focused, and add a test for non-trivial logic.
 - Work on `develop` (and feature branches off it). `main` is the release branch.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org):
   `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `ci:`. They drive the automatic
-  version bump, so keep the type accurate.
+  version bump at release time, so keep the type accurate.
