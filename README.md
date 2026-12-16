@@ -1,81 +1,81 @@
 # Nestbox
 
-Ein lokaler, quelloffener Desktop-E-Mail-Client für alle Postfächer. Keine Cloud,
-kein Backend: alle Daten bleiben auf dem Gerät. Gebaut mit **Tauri 2** (Rust-Kern)
-und **Angular** (Frontend).
+A local, open-source desktop email client for all your mailboxes. No cloud, no
+backend: all your data stays on your device. Built with **Tauri 2** (Rust core)
+and **Angular** (frontend).
 
-## Stack
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-333)
+![Status](https://img.shields.io/badge/status-early%20development-orange)
 
-| Schicht   | Technologie |
-|-----------|-------------|
+> Early development. The native core (storage, IMAP/SMTP, sync) is tested; the
+> desktop shell and UI are usable but still evolving.
+
+## Features
+
+- Local-first: mail and settings live in a local SQLite database, nothing is sent to a server you don't control.
+- Multiple accounts and mailboxes via IMAP/SMTP.
+- Privacy by default: external content and tracking pixels are blocked until you load them.
+- Credentials stored in the OS keychain, never in plain text.
+- Full-text search over your messages (SQLite FTS5).
+- Customizable appearance: light/dark, custom themes, accent color and fonts, all at runtime.
+- Built-in internationalization: English and German, with Spanish, Italian, French and Portuguese prepared.
+- Accessibility baked in: visible focus, text scaling, reduced-motion support.
+
+## Tech stack
+
+| Layer     | Technology |
+|-----------|------------|
 | Shell     | Tauri 2 |
-| Kern      | `nestbox-core` (Rust, Edition 2024) — Storage, Mail-Sync, IMAP/SMTP |
-| Frontend  | Angular (standalone, Signals) |
-| Speicher  | SQLite (rusqlite, WAL + FTS5) |
-| Mail      | IMAPS (`imap` + `native-tls`), SMTP (`lettre`), Parsing (`mail-parser`) |
-| Secrets   | System-Schlüsselbund (`keyring`) |
+| Core      | `nestbox-core` (Rust, edition 2024) — storage, mail sync, IMAP/SMTP |
+| Frontend  | Angular (standalone, signals, zoneless) |
+| Storage   | SQLite (rusqlite, WAL + FTS5) |
+| Mail      | IMAPS (`imap` + `native-tls`), SMTP (`lettre`), parsing (`mail-parser`) |
+| Secrets   | OS keychain (`keyring`) |
 
-## Workspace
+## Getting started
 
-```
-Cargo.toml              Rust-Workspace (core + src-tauri)
-core/                   nestbox-core: die gesamte Logik, UI-unabhängig und getestet
-  src/db/               SQLite: Verbindung, versionierte Migrationen, Repositories
-  src/mail/             MailSource-Trait, ImapSource, SMTP-Versand, RFC822-Parsing
-  src/sync.rs           Sync-Engine (zieht via MailSource in den Store)
-  src/secret.rs         SecretStore-Trait (+ In-Memory für Tests)
-  tests/                Integrationstests gegen eine Fake-MailSource
-src-tauri/              dünne Tauri-Hülle: Commands + Keyring-SecretStore
-src/                    Angular-Frontend
-assets/logo/            Markenlogo (SVG + WebP)
-```
+### Prerequisites
 
-Der Kern hängt nicht von Tauri ab und lässt sich ohne Netzwerk testen:
+- Node.js (current LTS) and npm
+- Rust (stable) — https://rustup.rs
+- Platform build tools for Tauri — https://tauri.app/start/prerequisites/
+  (Windows: "Desktop development with C++"; Linux: see below.)
 
-```bash
-cargo test -p nestbox-core
-```
-
-## Voraussetzungen
-
-- Node.js (aktuell) und npm
-- Rust stable (aktuell) — https://rustup.rs
-- Tauri-Systemabhängigkeiten — https://tauri.app/start/prerequisites/
-
-## Entwicklung
+### Run in development
 
 ```bash
 npm install
-npm run tauri dev     # Angular (Port 1420) + Tauri-Fenster
-npm run start         # nur Frontend im Browser (Demo-Daten)
+npm run tauri dev     # Angular dev server (port 1420) + native window
+```
+
+Frontend only, in a browser, with demo data (no Rust needed):
+
+```bash
+npm run start         # http://localhost:1420
+```
+
+### Build
+
+```bash
+npm run bundle        # installers under src-tauri/target/release/bundle
+```
+
+### Test the core
+
+```bash
 cargo test -p nestbox-core
 ```
 
-## Build
+## Linux packages
 
-```bash
-npm run bundle        # Installer unter src-tauri/target/release/bundle
-```
+Linux installers (`.deb`, `.rpm`, `.AppImage`) must be built on Linux, not on Windows.
 
-Für macOS-Icons einmalig `npm run tauri icon assets/logo/nestbox-logo.svg`.
+**CI (recommended, no Linux machine needed):** the workflow
+`.github/workflows/linux-build.yml` builds on Ubuntu and uploads the packages as
+artifacts. Trigger it from the Actions tab or by pushing a `v*` tag.
 
-## Design & Compliance
-
-- Design-Richtung „D": klassisch dunkles Neutral mit GuildNest-nahen Akzenten
-  (Cyan `#52E6D2`, Gold `#C7812E`). Farben sind CSS-Variablen, Themes/Akzente/Fonts
-  zur Laufzeit anpassbar.
-- Barrierefreiheit (BFSG / WCAG 2.2 AA), Datenschutz (DSGVO, externe Inhalte
-  standardmäßig blockiert), Security (nur TLS, Secrets im Schlüsselbund, strikte CSP).
-
-## Linux-Pakete
-
-Linux-Installer (`.deb`, `.rpm`, `.AppImage`) müssen auf Linux gebaut werden, nicht auf Windows.
-
-**Automatisch (empfohlen, ohne Linux-Rechner):** Der Workflow `.github/workflows/linux-build.yml`
-baut auf Ubuntu und lädt die Pakete als Artefakte hoch. Auslösen per „Run workflow" (Actions-Tab)
-oder durch einen Tag `v*`.
-
-**Lokal auf Linux (Ubuntu/Debian):**
+**Locally on Linux (Ubuntu/Debian):**
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
@@ -84,8 +84,44 @@ npm install
 npm run tauri build
 ```
 
-Ergebnis unter `src-tauri/target/release/bundle/` (`deb/`, `rpm/`, `appimage/`).
+## Project structure
 
-## Lizenz
+```
+Cargo.toml              Rust workspace (core + src-tauri)
+core/                   nestbox-core: all logic, UI-independent and tested
+  src/db/               SQLite: connection, versioned migrations, repositories
+  src/mail/             MailSource trait, ImapSource, SMTP, RFC822 parsing
+  src/sync.rs           sync engine (pulls via MailSource into the store)
+  src/secret.rs         SecretStore trait (+ in-memory for tests)
+  tests/                integration tests against a fake MailSource
+src-tauri/              thin Tauri shell: commands + keyring SecretStore
+src/                    Angular frontend
+  app/core/theme/       theming engine (themes, light/dark, fonts)
+  app/core/i18n/        lightweight runtime i18n
+  app/features/         mail, settings, onboarding
+assets/logo/            brand logo (SVG + WebP)
+```
 
-GPL-3.0-or-later (vorerst privat, langfristig Open Source geplant).
+## Internationalization
+
+Translations live in `src/app/core/i18n/dict/`. To add or complete a language,
+copy the keys from `en.ts` into the target file (e.g. `es.ts`) and translate the
+values. Missing keys fall back to English. The language is selectable on first
+run and in Settings.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Note the
+dual-licensing model: by contributing you also grant the author the right to
+include your changes in the commercial edition (details in CONTRIBUTING).
+
+## License
+
+Nestbox is licensed under the **GNU AGPL-3.0-or-later** (see [LICENSE](LICENSE)).
+You may use, modify and distribute it freely; if you distribute it or run it as a
+network service, you must make the source of your changes available under the AGPL
+as well.
+
+Nestbox is additionally offered under **dual licensing**: a separate commercial /
+enterprise license without the AGPL obligations is available from the author
+(DARCDESIGN).
