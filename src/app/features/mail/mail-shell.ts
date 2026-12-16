@@ -1,0 +1,179 @@
+import { Component, inject, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { MailApi } from '../../core/mail-api';
+import { Account, MailFolder, MessageSummary, MessageBody, Draft } from '../../core/models';
+
+@Component({
+  selector: 'nb-mail-shell',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, FormsModule, TranslatePipe],
+  template: `
+    <div class="mail">
+      <aside class="folders" aria-label="Konten und Ordner">
+        <header class="col-head">
+          <input class="search" type="search" [placeholder]="'mail.search' | t"
+                 [ngModel]="query()" (ngModelChange)="query.set($event)" [attr.aria-label]="'mail.search' | t" />
+        </header>
+        <div class="scroll">
+          @for (acc of accounts(); track acc.id) {
+            <div class="account">
+              <span class="dot" [style.background]="acc.color"></span>
+              <span class="acc-name">{{ acc.displayName }}</span>
+              <span class="acc-mail">{{ acc.email }}</span>
+            </div>
+            @for (f of foldersOf(acc.id); track f.id) {
+              <button class="folder" type="button" [class.sel]="f.id === activeFolderId()" (click)="selectFolder(f)">
+                <span class="f-name">{{ f.name }}</span>
+                @if (f.unread > 0) { <span class="badge">{{ f.unread }}</span> }
+              </button>
+            }
+          }
+        </div>
+        <button class="new-mail" type="button" (click)="startCompose()">{{ 'mail.newMail' | t }}</button>
+      </aside>
+
+      <section class="list" aria-label="Nachrichtenliste">
+        <header class="col-head list-head">
+          <h1>{{ activeFolderName() }}</h1>
+          <button class="ghost" type="button" (click)="refresh()" [title]="'mail.sync' | t">⟳</button>
+        </header>
+        <div class="scroll">
+          @for (m of filteredMessages(); track m.id) {
+            <button class="row" type="button" [class.sel]="m.id === activeMessageId()" [class.unseen]="!m.seen"
+                    (click)="openMessage(m)">
+              <div class="row-top">
+                <span class="from">{{ m.fromName || m.fromAddress }}</span>
+                <span class="date">{{ m.date | date: 'dd.MM.' }}</span>
+              </div>
+              <div class="subject">
+                @if (m.flagged) { <span class="flag" [attr.aria-label]="'mail.flagged' | t">★</span> }
+                {{ m.subject }}
+              </div>
+              <div class="preview">{{ m.preview }}</div>
+            </button>
+          } @empty {
+            <p class="empty">{{ 'mail.empty' | t }}</p>
+          }
+        </div>
+      </section>
+
+      <article class="reader" aria-label="Lesebereich">
+        @if (activeMessage(); as m) {
+          <header class="reader-head">
+            <h2>{{ m.subject }}</h2>
+            <div class="meta">
+              <span class="from">{{ m.fromName }}</span>
+              <span class="addr">&lt;{{ m.fromAddress }}&gt;</span>
+              <span class="date">{{ m.date | date: 'dd.MM.yyyy HH:mm' }}</span>
+            </div>
+          </header>
+          @if (body()?.remoteBlocked) {
+            <div class="privacy" role="status">
+              {{ 'mail.remoteBlocked' | t }}
+              <button type="button" (click)="loadRemote()">{{ 'mail.loadOnce' | t }}</button>
+            </div>
+          }
+          <div class="body">{{ body()?.text || '…' }}</div>
+        } @else {
+          <div class="reader-empty">{{ 'mail.pickMessage' | t }}</div>
+        }
+      </article>
+
+      @if (draft(); as d) {
+        <div class="composer-backdrop" (click)="cancelCompose()"></div>
+        <form class="composer" (submit)="send($event)">
+          <header class="composer-head"><span>{{ 'mail.newMessage' | t }}</span>
+            <button class="ghost" type="button" (click)="cancelCompose()" [attr.aria-label]="'mail.close' | t">✕</button>
+          </header>
+          <input class="c-field" [placeholder]="'mail.to' | t" [(ngModel)]="d.to" name="to" [attr.aria-label]="'mail.to' | t" />
+          <input class="c-field" [placeholder]="'mail.subject' | t" [(ngModel)]="d.subject" name="subject" [attr.aria-label]="'mail.subject' | t" />
+          <textarea class="c-body" [placeholder]="'mail.message' | t" [(ngModel)]="d.body" name="body" [attr.aria-label]="'mail.message' | t"></textarea>
+          <footer class="composer-foot"><button class="primary" type="submit">{{ 'mail.send' | t }}</button></footer>
+        </form>
+      }
+    </div>
+  `,
+  styleUrl: './mail-shell.css',
+})
+export class MailShell implements OnInit {
+  private readonly api = inject(MailApi);
+
+  readonly accounts = signal<Account[]>([]);
+  readonly folders = signal<MailFolder[]>([]);
+  readonly messages = signal<MessageSummary[]>([]);
+  readonly activeFolderId = signal<string | null>(null);
+  readonly activeMessageId = signal<string | null>(null);
+  readonly body = signal<MessageBody | null>(null);
+  readonly draft = signal<Draft | null>(null);
+  readonly query = signal('');
+
+  readonly activeMessage = computed(() => this.messages().find((m) => m.id === this.activeMessageId()) ?? null);
+  readonly activeFolderName = computed(() => this.folders().find((f) => f.id === this.activeFolderId())?.name ?? 'Posteingang');
+  readonly filteredMessages = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    const list = this.messages();
+    if (!q) return list;
+    return list.filter((m) => (m.subject + m.fromName + m.fromAddress + m.preview).toLowerCase().includes(q));
+  });
+
+  async ngOnInit(): Promise<void> {
+    const accs = await this.api.listAccounts();
+    this.accounts.set(accs);
+    const all: MailFolder[] = [];
+    for (const a of accs) all.push(...(await this.api.listFolders(a.id)));
+    this.folders.set(all);
+    const inbox = all.find((f) => f.role === 'inbox');
+    if (inbox) await this.selectFolder(inbox);
+  }
+
+  foldersOf(accountId: string): MailFolder[] {
+    return this.folders().filter((f) => f.accountId === accountId);
+  }
+
+  async selectFolder(f: MailFolder): Promise<void> {
+    this.activeFolderId.set(f.id);
+    this.activeMessageId.set(null);
+    this.body.set(null);
+    this.messages.set(await this.api.listMessages(f.id));
+  }
+
+  async openMessage(m: MessageSummary): Promise<void> {
+    this.activeMessageId.set(m.id);
+    this.body.set(await this.api.openMessage(m.id, false));
+  }
+
+  async loadRemote(): Promise<void> {
+    const id = this.activeMessageId();
+    if (id) this.body.set(await this.api.openMessage(id, true));
+  }
+
+  async refresh(): Promise<void> {
+    const acc = this.accounts()[0];
+    if (!acc) return;
+    await this.api.syncAccount(acc.id);
+    const f = this.folders().find((x) => x.id === this.activeFolderId());
+    if (f) this.messages.set(await this.api.listMessages(f.id));
+  }
+
+  startCompose(): void {
+    this.draft.set({ accountId: this.accounts()[0]?.id ?? '', to: '', subject: '', body: '' });
+  }
+
+  cancelCompose(): void {
+    this.draft.set(null);
+  }
+
+  async send(ev: Event): Promise<void> {
+    ev.preventDefault();
+    const d = this.draft();
+    if (!d) return;
+    try {
+      await this.api.sendMessage(d);
+    } finally {
+      this.draft.set(null);
+    }
+  }
+}

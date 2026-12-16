@@ -1,0 +1,78 @@
+/* Nestbox global styles — design direction D. Colours are CSS vars (see theme.service.ts). */
+
+:root,
+:root[data-theme='dark'] {
+  --nb-bg: #0e0e10;
+  --nb-s0: #0a0a0c;
+  --nb-s1: #17171a;
+  --nb-s2: #202024;
+  --nb-s3: #27272c;
+  --nb-border: rgba(255, 255, 255, 0.08);
+  --nb-text: #ececee;
+  --nb-muted: #9a9aa0;
+  --nb-subtle: #68686f;
+  --nb-accent: #52e6d2;
+  --nb-accent-contrast: #06181a;
+  --nb-accent-soft: rgba(82, 230, 210, 0.12);
+  --nb-gold: #c7812e;
+  --nb-danger: #ff6b6b;
+  --nb-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme='light'] {
+  --nb-bg: #fbfbfc;
+  --nb-s0: #f1f1f4;
+  --nb-s1: #ffffff;
+  --nb-s2: #f6f6f8;
+  --nb-s3: #ececf0;
+  --nb-border: rgba(10, 10, 15, 0.1);
+  --nb-text: #1b1b1f;
+  --nb-muted: #5c5c66;
+  --nb-subtle: #8a8a94;
+  --nb-accent: #0f9e88;
+  --nb-accent-contrast: #ffffff;
+  --nb-accent-soft: rgba(15, 158, 136, 0.12);
+  --nb-gold: #a9641b;
+  --nb-danger: #d64545;
+  --nb-shadow: 0 8px 24px rgba(20, 20, 30, 0.12);
+}
+
+:root {
+  /* Typography — overridable via --nb-font-ui / --nb-font-reading in settings */
+  --nb-font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --nb-font-reading: 'Spectral', Georgia, 'Times New Roman', serif;
+  --nb-radius: 10px;
+  --nb-radius-sm: 7px;
+  --nb-gap: 12px;
+  --nb-font-scale: 1; /* accessibility: user text scaling */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--nb-bg);
+  color: var(--nb-text);
+  font-family: var(--nb-font-ui);
+  font-size: calc(14px * var(--nb-font-scale));
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessibility: visible focus ring everywhere (WCAG 2.2 / BFSG) */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--nb-accent);
+  outline-offset: 2px;
+  border-radius: var(--nb-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+button { font-family: inherit; cursor: pointer; }
+::selection { background: var(--nb-accent-soft); }
+
+/* thin scrollbars that respect the theme */
+* { scrollbar-width: thin; scrollbar-color: var(--nb-s3) transparent; }
