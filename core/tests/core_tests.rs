@@ -261,3 +261,136 @@ fn parse_empty_input_is_safe() {
     assert_eq!(p.subject, "");
     assert!(p.text.is_none());
 }
+
+use nestbox_core::model::{MailFolder, MessageSummary};
+
+struct ErrSource;
+impl MailSource for ErrSource {
+    fn list_mailboxes(&self) -> nestbox_core::Result<Vec<String>> {
+        Err(CoreError::Imap("boom".into()))
+    }
+    fn fetch_recent(&self, _: &str, _: u32) -> nestbox_core::Result<Vec<RawMessage>> {
+        Ok(vec![])
+    }
+}
+
+#[test]
+fn add_account_with_syncs_and_persists() {
+    let core = Core {
+        db: Database::in_memory().unwrap(),
+        secrets: InMemorySecretStore::default(),
+    };
+    let acc = core.add_account_with(new_account(), "pw", &fake()).unwrap();
+    assert_eq!(acc.email, "r@darcdesign.de");
+    let accounts = core.list_accounts().unwrap();
+    assert_eq!(accounts.len(), 1);
+    let inbox = core
+        .list_folders(&accounts[0].id)
+        .unwrap()
+        .into_iter()
+        .find(|f| f.role == "inbox")
+        .unwrap();
+    assert_eq!(core.list_messages(&inbox.id).unwrap().len(), 2);
+    assert_eq!(core.secrets.load(&accounts[0].id).unwrap(), "pw");
+}
+
+#[test]
+fn add_account_with_rolls_back_on_sync_error() {
+    let core = Core {
+        db: Database::in_memory().unwrap(),
+        secrets: InMemorySecretStore::default(),
+    };
+    assert!(
+        core.add_account_with(new_account(), "pw", &ErrSource)
+            .is_err()
+    );
+    assert!(core.list_accounts().unwrap().is_empty());
+}
+
+#[test]
+fn sync_with_reports_counts() {
+    let db = Database::in_memory().unwrap();
+    db.insert_account("a1", &new_account()).unwrap();
+    let core = Core {
+        db,
+        secrets: InMemorySecretStore::default(),
+    };
+    assert_eq!(core.sync_with("a1", &fake()).unwrap().new_messages, 2);
+}
+
+#[test]
+fn send_message_fails_for_unknown_account() {
+    let core = Core {
+        db: Database::in_memory().unwrap(),
+        secrets: InMemorySecretStore::default(),
+    };
+    let draft = nestbox_core::model::Draft {
+        account_id: "missing".into(),
+        to: "x@y.z".into(),
+        cc: None,
+        bcc: None,
+        subject: "S".into(),
+        body: "B".into(),
+    };
+    assert!(core.send_message(draft).is_err());
+}
+
+#[test]
+fn db_error_and_empty_paths() {
+    let db = Database::in_memory().unwrap();
+    assert!(db.account_endpoint("missing").is_err());
+    assert!(db.message_body("missing").is_err());
+    db.insert_account("a1", &new_account()).unwrap();
+    db.delete_account("a1").unwrap();
+    assert!(db.list_accounts().unwrap().is_empty());
+    db.insert_account("a2", &new_account()).unwrap();
+    let fid = db
+        .upsert_folder("a2", "INBOX", "INBOX", FolderRole::Inbox)
+        .unwrap();
+    db.upsert_folder("a2", "Inbox", "INBOX", FolderRole::Inbox)
+        .unwrap(); // update path
+    assert!(db.search_messages(&fid, "nothing").unwrap().is_empty());
+}
+
+#[test]
+fn model_serialization_and_all_roles() {
+    let f = MailFolder {
+        id: "f".into(),
+        account_id: "a".into(),
+        name: "Inbox".into(),
+        path: "INBOX".into(),
+        role: "inbox".into(),
+        unread: 1,
+        total: 2,
+    };
+    assert!(serde_json::to_string(&f).unwrap().contains("accountId"));
+    let m = MessageSummary {
+        id: "m".into(),
+        account_id: "a".into(),
+        folder_id: "f".into(),
+        subject: "S".into(),
+        from_name: "N".into(),
+        from_address: "n@x".into(),
+        preview: "p".into(),
+        date: "d".into(),
+        seen: true,
+        flagged: false,
+        has_attachments: true,
+    };
+    assert!(
+        serde_json::to_string(&m)
+            .unwrap()
+            .contains("hasAttachments")
+    );
+    for (role, s) in [
+        (FolderRole::Sent, "sent"),
+        (FolderRole::Trash, "trash"),
+        (FolderRole::Spam, "spam"),
+        (FolderRole::Custom, "custom"),
+        (FolderRole::Archive, "archive"),
+    ] {
+        assert_eq!(role.as_str(), s);
+    }
+    assert_eq!(FolderRole::classify("Junk"), FolderRole::Spam);
+    assert_eq!(FolderRole::classify("Deleted Items"), FolderRole::Trash);
+}

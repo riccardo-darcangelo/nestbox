@@ -9,7 +9,7 @@ pub use error::{CoreError, Result};
 pub use model::*;
 
 use db::Database;
-use mail::{imap::ImapSource, smtp};
+use mail::{MailSource, imap::ImapSource, smtp};
 use secret::SecretStore;
 use std::path::Path;
 
@@ -53,17 +53,27 @@ impl<S: SecretStore> Core<S> {
 
     /// Insert the account, store its secret, and do a first sync. Rolls back on failure.
     pub fn add_account(&self, account: NewAccount, secret: &str) -> Result<Account> {
-        account.validate()?;
-        let id = uuid::Uuid::new_v4().to_string();
-        let created = self.db.insert_account(&id, &account)?;
-        self.secrets.store(&id, secret)?;
         let source = ImapSource::new(
             &account.imap_host,
             account.imap_port,
             &account.email,
             secret,
         );
-        if let Err(e) = sync::sync_account(&self.db, &id, &source, FETCH_LIMIT) {
+        self.add_account_with(account, secret, &source)
+    }
+
+    /// `add_account` with an explicit mail source. Injection point for tests.
+    pub fn add_account_with(
+        &self,
+        account: NewAccount,
+        secret: &str,
+        source: &impl MailSource,
+    ) -> Result<Account> {
+        account.validate()?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let created = self.db.insert_account(&id, &account)?;
+        self.secrets.store(&id, secret)?;
+        if let Err(e) = sync::sync_account(&self.db, &id, source, FETCH_LIMIT) {
             let _ = self.secrets.delete(&id);
             let _ = self.db.delete_account(&id);
             return Err(e);
@@ -75,7 +85,12 @@ impl<S: SecretStore> Core<S> {
         let (imap_host, imap_port, _, _, email) = self.db.account_endpoint(account_id)?;
         let secret = self.secrets.load(account_id)?;
         let source = ImapSource::new(&imap_host, imap_port, &email, &secret);
-        sync::sync_account(&self.db, account_id, &source, FETCH_LIMIT)
+        self.sync_with(account_id, &source)
+    }
+
+    /// `sync_account` with an explicit mail source. Injection point for tests.
+    pub fn sync_with(&self, account_id: &str, source: &impl MailSource) -> Result<SyncReport> {
+        sync::sync_account(&self.db, account_id, source, FETCH_LIMIT)
     }
 
     pub fn send_message(&self, draft: Draft) -> Result<()> {
