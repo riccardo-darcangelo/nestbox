@@ -2278,7 +2278,7 @@ dependencies = [
 
 [[package]]
 name = "nestbox"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "keyring",
  "nestbox-core",
@@ -2289,7 +2289,7 @@ dependencies = [
 
 [[package]]
 name = "nestbox-core"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "chrono",
  "imap",
