@@ -1,0 +1,21 @@
+[package]
+name = "nestbox"
+description = "Nestbox desktop app shell (Tauri)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "nestbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+nestbox-core = { path = "../core" }
+tauri = { version = "2", features = [] }
+keyring = "4"
+serde.workspace = true
