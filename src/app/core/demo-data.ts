@@ -1,6 +1,6 @@
 import { Account, MailFolder, MessageSummary, MessageBody } from './models';
 
-/** Demo data used only during `ng serve` so the UI is explorable without the Rust core. */
+// Used only during `ng serve` so the UI is explorable without the Rust core.
 export const DEMO_ACCOUNTS: Account[] = [
   { id: 'a1', email: 'riccardo@darcdesign.de', displayName: 'DARCDESIGN', color: '#52e6d2',
     imapHost: 'imap.example.com', imapPort: 993, smtpHost: 'smtp.example.com', smtpPort: 465,
@@ -11,28 +11,28 @@ export const DEMO_ACCOUNTS: Account[] = [
 ];
 
 export const DEMO_FOLDERS: MailFolder[] = [
-  { id: 'f1', accountId: 'a1', name: 'Posteingang', path: 'INBOX', role: 'inbox', unread: 3, total: 42 },
-  { id: 'f2', accountId: 'a1', name: 'Gesendet', path: 'Sent', role: 'sent', unread: 0, total: 18 },
-  { id: 'f3', accountId: 'a1', name: 'Entwürfe', path: 'Drafts', role: 'drafts', unread: 0, total: 2 },
-  { id: 'f4', accountId: 'a1', name: 'Archiv', path: 'Archive', role: 'archive', unread: 0, total: 211 },
-  { id: 'f5', accountId: 'a2', name: 'Posteingang', path: 'INBOX', role: 'inbox', unread: 1, total: 9 },
+  { id: 'f1', accountId: 'a1', name: 'Inbox', path: 'INBOX', role: 'inbox', unread: 3, total: 42 },
+  { id: 'f2', accountId: 'a1', name: 'Sent', path: 'Sent', role: 'sent', unread: 0, total: 18 },
+  { id: 'f3', accountId: 'a1', name: 'Drafts', path: 'Drafts', role: 'drafts', unread: 0, total: 2 },
+  { id: 'f4', accountId: 'a1', name: 'Archive', path: 'Archive', role: 'archive', unread: 0, total: 211 },
+  { id: 'f5', accountId: 'a2', name: 'Inbox', path: 'INBOX', role: 'inbox', unread: 1, total: 9 },
 ];
 
 export const DEMO_MESSAGES: MessageSummary[] = [
-  { id: 'm1', accountId: 'a1', folderId: 'f1', subject: 'Angebot Website-Relaunch', fromName: 'Lena Fischer',
-    fromAddress: 'lena@kunde.de', preview: 'Hallo Riccardo, vielen Dank für das Gespräch gestern …',
+  { id: 'm1', accountId: 'a1', folderId: 'f1', subject: 'Website relaunch proposal', fromName: 'Lena Fischer',
+    fromAddress: 'lena@client.com', preview: 'Hi Riccardo, thanks for the call yesterday …',
     date: '2026-12-16T09:12:00Z', seen: false, flagged: true, hasAttachments: true },
-  { id: 'm2', accountId: 'a1', folderId: 'f1', subject: 'Rechnung November', fromName: 'Buchhaltung',
-    fromAddress: 'billing@tool.io', preview: 'Ihre Rechnung steht zum Download bereit …',
+  { id: 'm2', accountId: 'a1', folderId: 'f1', subject: 'November invoice', fromName: 'Billing',
+    fromAddress: 'billing@tool.io', preview: 'Your invoice is ready to download …',
     date: '2026-12-15T16:40:00Z', seen: false, flagged: false, hasAttachments: false },
-  { id: 'm3', accountId: 'a1', folderId: 'f1', subject: 'Re: Deployment-Plan', fromName: 'Max Weber',
-    fromAddress: 'max@team.dev', preview: 'Passt für mich. Lass uns Freitag das Release machen …',
+  { id: 'm3', accountId: 'a1', folderId: 'f1', subject: 'Re: Deployment plan', fromName: 'Max Weber',
+    fromAddress: 'max@team.dev', preview: 'Works for me. Let us ship the release on Friday …',
     date: '2026-12-15T11:02:00Z', seen: true, flagged: false, hasAttachments: false },
 ];
 
 export const DEMO_BODY: MessageBody = {
   id: 'm1',
-  text: 'Hallo Riccardo,\n\nvielen Dank für das Gespräch gestern. Anbei unser Angebot für den Website-Relaunch.\n\nViele Grüße\nLena',
+  text: 'Hi Riccardo,\n\nthanks for the call yesterday. Attached is our proposal for the website relaunch.\n\nBest regards\nLena',
   html: null,
   remoteBlocked: true,
 };

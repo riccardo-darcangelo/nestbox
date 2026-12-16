@@ -106,7 +106,7 @@ export class Settings {
     const custom: NbTheme = {
       ...base,
       id: base.builtin ? base.id + '-custom' : base.id,
-      name: base.builtin ? base.name + ' (eigen)' : base.name,
+      name: base.builtin ? base.name + ' (custom)' : base.name,
       builtin: false,
       tokens: { ...base.tokens, accent: hex },
     };

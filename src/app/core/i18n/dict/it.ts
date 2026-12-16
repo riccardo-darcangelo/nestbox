@@ -1,2 +1,2 @@
-// Vorbereitet: Schlüssel aus en.ts übernehmen und übersetzen. Fehlende Schlüssel fallen auf Englisch zurück.
+// Prepared: copy the keys from en.ts and translate. Missing keys fall back to English.
 export const it: Record<string, string> = {};

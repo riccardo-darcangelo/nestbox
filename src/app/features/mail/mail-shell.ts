@@ -111,7 +111,7 @@ export class MailShell implements OnInit {
   readonly query = signal('');
 
   readonly activeMessage = computed(() => this.messages().find((m) => m.id === this.activeMessageId()) ?? null);
-  readonly activeFolderName = computed(() => this.folders().find((f) => f.id === this.activeFolderId())?.name ?? 'Posteingang');
+  readonly activeFolderName = computed(() => this.folders().find((f) => f.id === this.activeFolderId())?.name ?? 'Inbox');
   readonly filteredMessages = computed(() => {
     const q = this.query().trim().toLowerCase();
     const list = this.messages();

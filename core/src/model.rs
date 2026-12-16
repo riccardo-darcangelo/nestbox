@@ -94,13 +94,13 @@ impl NewAccount {
     pub fn validate(&self) -> crate::error::Result<()> {
         use crate::error::CoreError;
         if !self.email.contains('@') {
-            return Err(CoreError::Invalid("E-Mail-Adresse ungültig".into()));
+            return Err(CoreError::Invalid("invalid email address".into()));
         }
         if self.imap_host.is_empty() || self.smtp_host.is_empty() {
-            return Err(CoreError::Invalid("Server dürfen nicht leer sein".into()));
+            return Err(CoreError::Invalid("servers must not be empty".into()));
         }
         if self.imap_port == 0 || self.smtp_port == 0 {
-            return Err(CoreError::Invalid("Ports müssen gesetzt sein".into()));
+            return Err(CoreError::Invalid("ports must be set".into()));
         }
         Ok(())
     }

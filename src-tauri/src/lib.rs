@@ -27,5 +27,5 @@ pub fn run() {
             commands::send_message,
         ])
         .run(tauri::generate_context!())
-        .expect("Fehler beim Starten von Nestbox");
+        .expect("failed to start Nestbox");
 }

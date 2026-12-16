@@ -27,7 +27,7 @@ impl SecretStore for InMemorySecretStore {
             .unwrap()
             .get(account_id)
             .cloned()
-            .ok_or_else(|| crate::error::CoreError::NotFound(format!("Secret für {account_id}")))
+            .ok_or_else(|| crate::error::CoreError::NotFound(format!("secret for {account_id}")))
     }
     fn delete(&self, account_id: &str) -> Result<()> {
         self.map.lock().unwrap().remove(account_id);

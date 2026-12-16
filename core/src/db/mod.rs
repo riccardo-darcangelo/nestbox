@@ -93,7 +93,7 @@ impl Database {
                 [id],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
             )
-            .map_err(|_| CoreError::NotFound(format!("Konto {id}")))
+            .map_err(|_| CoreError::NotFound(format!("account {id}")))
     }
 
     pub fn upsert_folder(
@@ -190,7 +190,7 @@ impl Database {
                 [id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
-            .map_err(|_| CoreError::NotFound(format!("Nachricht {id}")))?;
+            .map_err(|_| CoreError::NotFound(format!("message {id}")))?;
         conn.execute("UPDATE messages SET seen=1 WHERE id=?1", [id])?;
         Ok(body)
     }

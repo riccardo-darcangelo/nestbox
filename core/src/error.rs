@@ -1,32 +1,30 @@
-//! A single rich error type for the whole core. Every fallible operation returns
-
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
-    #[error("Datenbankfehler: {0}")]
+    #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
 
-    #[error("Migrationsfehler: {0}")]
+    #[error("migration error: {0}")]
     Migration(String),
 
-    #[error("IMAP-Fehler: {0}")]
+    #[error("IMAP error: {0}")]
     Imap(String),
 
-    #[error("SMTP-Fehler: {0}")]
+    #[error("SMTP error: {0}")]
     Smtp(String),
 
-    #[error("Konnte Nachricht nicht verarbeiten: {0}")]
+    #[error("could not parse message: {0}")]
     Parse(String),
 
-    #[error("Schlüsselbund-Fehler: {0}")]
+    #[error("keychain error: {0}")]
     Secret(String),
 
-    #[error("Nicht gefunden: {0}")]
+    #[error("not found: {0}")]
     NotFound(String),
 
-    #[error("Ungültige Eingabe: {0}")]
+    #[error("invalid input: {0}")]
     Invalid(String),
 
-    #[error("Interner Fehler: {0}")]
+    #[error("internal error: {0}")]
     Internal(String),
 }
 
