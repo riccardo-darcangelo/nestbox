@@ -12,7 +12,7 @@ if (!installed) {
 
 const run = spawnSync(
   'cargo',
-  ['llvm-cov', '-p', 'nestbox-core', '--ignore-filename-regex', 'mail/(imap|smtp)\\.rs', '--fail-under-lines', '80'],
+  ['llvm-cov', '-p', 'nestbox-core', '--ignore-filename-regex', 'mail.(imap|smtp)\\.rs', '--fail-under-lines', '80'],
   { stdio: 'inherit' },
 );
 process.exit(run.status ?? 1);
