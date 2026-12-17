@@ -41,7 +41,7 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
                     (dragover)="$event.preventDefault(); overId.set(acc.id)"
                     (dragleave)="overId.set(null)"
                     (drop)="$event.preventDefault(); onDrop(acc.id)">
-              <span class="chev" aria-hidden="true">{{ isCollapsed(acc.id) ? '▸' : '▾' }}</span>
+              <span class="chev" aria-hidden="true">{{ isCollapsed(acc.id) ? '▶' : '▼' }}</span>
               <span class="dot" [style.background]="acc.color"></span>
               <span class="acc-name">{{ acc.displayName }}</span>
               <span class="acc-mail">{{ acc.email }}</span>
