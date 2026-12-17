@@ -7,6 +7,7 @@ export const de: Record<string, string> = {
 
   'mail.search': 'Suchen',
   'mail.allInboxes': 'Alle Eingänge',
+  'mail.error': 'Etwas ist schiefgelaufen',
   'mail.newMail': 'Neue E-Mail',
   'mail.sync': 'Synchronisieren',
   'mail.empty': 'Keine Nachrichten.',

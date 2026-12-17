@@ -97,3 +97,7 @@
   display: inline-block; margin-right: 6px; vertical-align: middle; }
 .ghost.spin { animation: nb-spin 1s linear infinite; }
 @keyframes nb-spin { to { transform: rotate(360deg); } }
+.sync-error { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; font-size: 12px; color: var(--nb-danger);
+  background: var(--nb-s2); border-bottom: 1px solid var(--nb-border); border-left: 3px solid var(--nb-danger); }
+.sync-error span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

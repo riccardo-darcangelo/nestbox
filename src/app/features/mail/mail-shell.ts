@@ -67,6 +67,12 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
           <h1>{{ unified() ? ('mail.allInboxes' | t) : activeFolderName() }}</h1>
           <button class="ghost" type="button" (click)="syncAll()" [class.spin]="syncing()" [title]="'mail.sync' | t">⟳</button>
         </header>
+        @if (errorMsg(); as err) {
+          <div class="sync-error" role="alert">
+            <span>{{ 'mail.error' | t }}: {{ err }}</span>
+            <button type="button" class="ghost" (click)="errorMsg.set(null)" [attr.aria-label]="'mail.close' | t">✕</button>
+          </div>
+        }
         <div class="scroll">
           @for (m of filteredMessages(); track m.id) {
             <button class="row" type="button" [class.sel]="m.id === activeMessageId()" [class.unseen]="!m.seen"
@@ -154,6 +160,7 @@ export class MailShell implements OnInit, OnDestroy {
   readonly adding = signal(false);
   readonly unified = signal(false);
   readonly syncing = signal(false);
+  readonly errorMsg = signal<string | null>(null);
   readonly query = signal('');
 
   private timer?: ReturnType<typeof setInterval>;
@@ -185,7 +192,9 @@ export class MailShell implements OnInit, OnDestroy {
     if (!accs.length || this.syncing()) return;
     this.syncing.set(true);
     try {
-      await Promise.all(accs.map((a) => this.api.syncAccount(a.id).catch(() => undefined)));
+      const results = await Promise.allSettled(accs.map((a) => this.api.syncAccount(a.id)));
+      const failed = results.find((r) => r.status === 'rejected');
+      this.errorMsg.set(failed ? String((failed as PromiseRejectedResult).reason) : null);
       await this.refreshView();
     } finally {
       this.syncing.set(false);
@@ -193,10 +202,16 @@ export class MailShell implements OnInit, OnDestroy {
   }
 
   private async refreshView(): Promise<void> {
+    await this.refreshCounts();
+    await this.loadMessages();
+  }
+
+  // Reload accounts and folders so unread dots and badges reflect the store.
+  private async refreshCounts(): Promise<void> {
+    this.accounts.set(await this.api.listAccounts());
     const all: MailFolder[] = [];
     for (const a of this.accounts()) all.push(...(await this.api.listFolders(a.id)));
     this.folders.set(all);
-    await this.loadMessages();
   }
 
   private async loadMessages(): Promise<void> {
@@ -297,6 +312,10 @@ export class MailShell implements OnInit, OnDestroy {
   async openMessage(m: MessageSummary): Promise<void> {
     this.activeMessageId.set(m.id);
     this.body.set(await this.api.openMessage(m.id, false));
+    if (!m.seen) {
+      this.messages.update((list) => list.map((x) => (x.id === m.id ? { ...x, seen: true } : x)));
+      await this.refreshCounts();
+    }
   }
 
   async loadRemote(): Promise<void> {
@@ -318,8 +337,10 @@ export class MailShell implements OnInit, OnDestroy {
     if (!d) return;
     try {
       await this.api.sendMessage(d);
-    } finally {
       this.draft.set(null);
+      await this.syncAll();
+    } catch (e) {
+      this.errorMsg.set(String(e));
     }
   }
 }
