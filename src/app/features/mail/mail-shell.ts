@@ -1,5 +1,5 @@
 /* istanbul ignore file -- Angular component, covered by Playwright e2e */
-import { Component, inject, signal, computed, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -65,7 +65,7 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
       <section class="list" aria-label="Nachrichtenliste">
         <header class="col-head list-head">
           <h1>{{ unified() ? ('mail.allInboxes' | t) : activeFolderName() }}</h1>
-          <button class="ghost" type="button" (click)="refresh()" [title]="'mail.sync' | t">⟳</button>
+          <button class="ghost" type="button" (click)="syncAll()" [class.spin]="syncing()" [title]="'mail.sync' | t">⟳</button>
         </header>
         <div class="scroll">
           @for (m of filteredMessages(); track m.id) {
@@ -141,7 +141,7 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
   `,
   styleUrl: './mail-shell.css',
 })
-export class MailShell implements OnInit {
+export class MailShell implements OnInit, OnDestroy {
   private readonly api = inject(MailApi);
 
   readonly accounts = signal<Account[]>([]);
@@ -153,7 +153,11 @@ export class MailShell implements OnInit {
   readonly draft = signal<Draft | null>(null);
   readonly adding = signal(false);
   readonly unified = signal(false);
+  readonly syncing = signal(false);
   readonly query = signal('');
+
+  private timer?: ReturnType<typeof setInterval>;
+  private static readonly SYNC_MS = 60_000;
 
   readonly order = signal<string[]>(this.load(ORDER_KEY));
   readonly collapsed = signal<string[]>(this.load(COLLAPSED_KEY));
@@ -167,6 +171,43 @@ export class MailShell implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.reload();
+    await this.syncAll();
+    this.timer = setInterval(() => void this.syncAll(), MailShell.SYNC_MS);
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  // Sync every account, then refresh the current view without dropping the open message.
+  async syncAll(): Promise<void> {
+    const accs = this.accounts();
+    if (!accs.length || this.syncing()) return;
+    this.syncing.set(true);
+    try {
+      await Promise.all(accs.map((a) => this.api.syncAccount(a.id).catch(() => undefined)));
+      await this.refreshView();
+    } finally {
+      this.syncing.set(false);
+    }
+  }
+
+  private async refreshView(): Promise<void> {
+    const all: MailFolder[] = [];
+    for (const a of this.accounts()) all.push(...(await this.api.listFolders(a.id)));
+    this.folders.set(all);
+    await this.loadMessages();
+  }
+
+  private async loadMessages(): Promise<void> {
+    if (this.unified()) {
+      const all: MessageSummary[] = [];
+      for (const id of inboxFolderIds(this.folders())) all.push(...(await this.api.listMessages(id)));
+      this.messages.set(byDateDesc(all));
+      return;
+    }
+    const f = this.folders().find((x) => x.id === this.activeFolderId());
+    if (f) this.messages.set(await this.api.listMessages(f.id));
   }
 
   private async reload(): Promise<void> {
@@ -193,9 +234,7 @@ export class MailShell implements OnInit {
     this.activeFolderId.set(null);
     this.activeMessageId.set(null);
     this.body.set(null);
-    const all: MessageSummary[] = [];
-    for (const id of inboxFolderIds(this.folders())) all.push(...(await this.api.listMessages(id)));
-    this.messages.set(byDateDesc(all));
+    await this.loadMessages();
   }
 
   accountColor(accountId: string): string {
@@ -252,7 +291,7 @@ export class MailShell implements OnInit {
     this.activeFolderId.set(f.id);
     this.activeMessageId.set(null);
     this.body.set(null);
-    this.messages.set(await this.api.listMessages(f.id));
+    await this.loadMessages();
   }
 
   async openMessage(m: MessageSummary): Promise<void> {
@@ -263,18 +302,6 @@ export class MailShell implements OnInit {
   async loadRemote(): Promise<void> {
     const id = this.activeMessageId();
     if (id) this.body.set(await this.api.openMessage(id, true));
-  }
-
-  async refresh(): Promise<void> {
-    const acc = this.accounts()[0];
-    if (!acc) return;
-    await this.api.syncAccount(acc.id);
-    if (this.unified()) {
-      await this.selectUnified();
-      return;
-    }
-    const f = this.folders().find((x) => x.id === this.activeFolderId());
-    if (f) this.messages.set(await this.api.listMessages(f.id));
   }
 
   startCompose(): void {

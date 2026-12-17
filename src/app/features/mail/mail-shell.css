@@ -95,3 +95,5 @@
 .folder.has-unread .f-name { color: var(--nb-text); font-weight: 600; }
 .unread-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nb-accent);
   display: inline-block; margin-right: 6px; vertical-align: middle; }
+.ghost.spin { animation: nb-spin 1s linear infinite; }
+@keyframes nb-spin { to { transform: rotate(360deg); } }
