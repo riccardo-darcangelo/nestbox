@@ -41,14 +41,16 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
                     (dragover)="$event.preventDefault(); overId.set(acc.id)"
                     (dragleave)="overId.set(null)"
                     (drop)="$event.preventDefault(); onDrop(acc.id)">
-              <span class="chev" aria-hidden="true">{{ isCollapsed(acc.id) ? '▶' : '▼' }}</span>
-              <span class="dot" [style.background]="acc.color"></span>
+              <svg class="chev" [class.open]="!isCollapsed(acc.id)" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M4.5 2.5 L8 6 L4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              @if (acc.unread > 0) { <span class="dot" [style.background]="acc.color"></span> }
               <span class="acc-name">{{ acc.displayName }}</span>
               <span class="acc-mail">{{ acc.email }}</span>
             </button>
             @if (!isCollapsed(acc.id)) {
               @for (f of foldersOf(acc.id); track f.id) {
-                <button class="folder" type="button" [class.sel]="!unified() && f.id === activeFolderId()" (click)="selectFolder(f)">
+                <button class="folder" type="button" [class.sel]="!unified() && f.id === activeFolderId()" [class.has-unread]="f.unread > 0" (click)="selectFolder(f)">
                   <span class="f-name">{{ f.name }}</span>
                   @if (f.unread > 0) { <span class="badge">{{ f.unread }}</span> }
                 </button>
@@ -71,7 +73,10 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
                     [style.boxShadow]="unified() ? ('inset 3px 0 0 ' + accountColor(m.accountId)) : null"
                     (click)="openMessage(m)">
               <div class="row-top">
-                <span class="from">{{ m.fromName || m.fromAddress }}</span>
+                <span class="from">
+                  @if (!m.seen) { <span class="unread-dot" aria-hidden="true"></span> }
+                  {{ m.fromName || m.fromAddress }}
+                </span>
                 <span class="date">{{ m.date | date: 'dd.MM.' }}</span>
               </div>
               <div class="subject">
