@@ -17,3 +17,14 @@ test('blocks remote content by default', async ({ page }) => {
   await page.getByText('Website relaunch proposal').click();
   await expect(page.getByText(/blocked to protect your privacy/i)).toBeVisible();
 });
+
+test('adds a mailbox through the dialog', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add mailbox' }).click();
+  await expect(page.getByText('New mailbox')).toBeVisible();
+  await page.getByPlaceholder('du@example.com').fill('neu@example.com');
+  await page.getByPlaceholder('imap.example.com').fill('imap.example.com');
+  await page.getByPlaceholder('smtp.example.com').fill('smtp.example.com');
+  await page.getByRole('button', { name: 'Add account' }).click();
+  await expect(page.getByText('New mailbox')).toBeHidden();
+});

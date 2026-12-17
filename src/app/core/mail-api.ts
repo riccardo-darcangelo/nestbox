@@ -13,7 +13,8 @@ export class MailApi {
   }
 
   addAccount(account: Omit<Account, 'id' | 'unread'>, secret: string): Promise<Account> {
-    return invoke<Account>('add_account', { account, secret });
+    return inTauri() ? invoke<Account>('add_account', { account, secret })
+                     : Promise.resolve({ ...account, id: 'demo-' + Date.now(), unread: 0 });
   }
 
   listFolders(accountId: string): Promise<MailFolder[]> {

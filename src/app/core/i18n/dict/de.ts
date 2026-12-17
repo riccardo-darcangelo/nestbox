@@ -47,4 +47,6 @@ export const de: Record<string, string> = {
   'onboarding.addAccount': 'Konto hinzufügen',
   'onboarding.connecting': 'Verbinde …',
   'onboarding.error': 'Verbindung fehlgeschlagen. Bitte Serverdaten prüfen.',
+  'accounts.add': 'Postfach hinzufügen',
+  'accounts.addTitle': 'Neues Postfach',
 };

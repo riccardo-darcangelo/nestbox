@@ -70,3 +70,12 @@
 .composer-foot { padding: 12px 14px; border-top: 1px solid var(--nb-border); }
 .primary { background: var(--nb-accent); color: var(--nb-accent-contrast); border: 0;
   padding: 9px 18px; border-radius: var(--nb-radius); font-weight: 600; }
+
+.add-acc { margin: 0 10px 2px; padding: 9px; border: 1px solid var(--nb-border); border-radius: var(--nb-radius);
+  background: var(--nb-s2); color: var(--nb-text); font-weight: 600; font-size: 13px; }
+.add-acc:hover { border-color: var(--nb-accent); color: var(--nb-accent); }
+.account-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 440px; max-width: calc(100% - 48px); max-height: calc(100% - 48px); overflow: hidden;
+  background: var(--nb-s1); border: 1px solid var(--nb-border); border-radius: var(--nb-radius);
+  box-shadow: var(--nb-shadow); display: flex; flex-direction: column; }
+.account-modal-body { padding: 18px 20px 20px; overflow-y: auto; }

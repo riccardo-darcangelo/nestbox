@@ -6,12 +6,13 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { MailApi } from '../../core/mail-api';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from '../../core/models';
 import { matchesQuery } from '../../core/search';
+import { AccountForm } from '../accounts/account-form';
 
 @Component({
   selector: 'nb-mail-shell',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, FormsModule, TranslatePipe],
+  imports: [DatePipe, FormsModule, TranslatePipe, AccountForm],
   template: `
     <div class="mail">
       <aside class="folders" aria-label="Konten und Ordner">
@@ -34,6 +35,7 @@ import { matchesQuery } from '../../core/search';
             }
           }
         </div>
+        <button class="add-acc" type="button" (click)="adding.set(true)">+ {{ 'accounts.add' | t }}</button>
         <button class="new-mail" type="button" (click)="startCompose()">{{ 'mail.newMail' | t }}</button>
       </aside>
 
@@ -96,6 +98,18 @@ import { matchesQuery } from '../../core/search';
           <footer class="composer-foot"><button class="primary" type="submit">{{ 'mail.send' | t }}</button></footer>
         </form>
       }
+
+      @if (adding()) {
+        <div class="composer-backdrop" (click)="adding.set(false)"></div>
+        <div class="account-modal">
+          <header class="composer-head"><span>{{ 'accounts.addTitle' | t }}</span>
+            <button class="ghost" type="button" (click)="adding.set(false)" [attr.aria-label]="'mail.close' | t">✕</button>
+          </header>
+          <div class="account-modal-body">
+            <nb-account-form (added)="onAdded()" />
+          </div>
+        </div>
+      }
     </div>
   `,
   styleUrl: './mail-shell.css',
@@ -110,6 +124,7 @@ export class MailShell implements OnInit {
   readonly activeMessageId = signal<string | null>(null);
   readonly body = signal<MessageBody | null>(null);
   readonly draft = signal<Draft | null>(null);
+  readonly adding = signal(false);
   readonly query = signal('');
 
   readonly activeMessage = computed(() => this.messages().find((m) => m.id === this.activeMessageId()) ?? null);
@@ -117,13 +132,22 @@ export class MailShell implements OnInit {
   readonly filteredMessages = computed(() => this.messages().filter((m) => matchesQuery(m, this.query())));
 
   async ngOnInit(): Promise<void> {
+    await this.reload();
+  }
+
+  private async reload(): Promise<void> {
     const accs = await this.api.listAccounts();
     this.accounts.set(accs);
     const all: MailFolder[] = [];
     for (const a of accs) all.push(...(await this.api.listFolders(a.id)));
     this.folders.set(all);
     const inbox = all.find((f) => f.role === 'inbox');
-    if (inbox) await this.selectFolder(inbox);
+    if (inbox && !this.activeFolderId()) await this.selectFolder(inbox);
+  }
+
+  async onAdded(): Promise<void> {
+    this.adding.set(false);
+    await this.reload();
   }
 
   foldersOf(accountId: string): MailFolder[] {

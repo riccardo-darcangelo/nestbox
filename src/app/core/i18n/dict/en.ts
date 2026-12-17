@@ -47,4 +47,6 @@ export const en: Record<string, string> = {
   'onboarding.addAccount': 'Add account',
   'onboarding.connecting': 'Connecting …',
   'onboarding.error': 'Connection failed. Please check the server details.',
+  'accounts.add': 'Add mailbox',
+  'accounts.addTitle': 'New mailbox',
 };
