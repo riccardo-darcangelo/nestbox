@@ -28,3 +28,10 @@ test('adds a mailbox through the dialog', async ({ page }) => {
   await page.getByRole('button', { name: 'Add account' }).click();
   await expect(page.getByText('New mailbox')).toBeHidden();
 });
+
+test('collapses an account to hide its folders', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Sent' })).toBeVisible();
+  await page.getByRole('button', { name: /DARCDESIGN/ }).click();
+  await expect(page.getByRole('button', { name: 'Sent' })).toBeHidden();
+});

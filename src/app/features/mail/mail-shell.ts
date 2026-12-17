@@ -6,7 +6,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { MailApi } from '../../core/mail-api';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from '../../core/models';
 import { matchesQuery } from '../../core/search';
+import { orderAccounts, reorder, toggle } from '../../core/account-layout';
 import { AccountForm } from '../accounts/account-form';
+
+const ORDER_KEY = 'nestbox.accountOrder.v1';
+const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
 
 @Component({
   selector: 'nb-mail-shell',
@@ -21,17 +25,27 @@ import { AccountForm } from '../accounts/account-form';
                  [ngModel]="query()" (ngModelChange)="query.set($event)" [attr.aria-label]="'mail.search' | t" />
         </header>
         <div class="scroll">
-          @for (acc of accounts(); track acc.id) {
-            <div class="account">
+          @for (acc of orderedAccounts(); track acc.id) {
+            <button class="account" type="button" draggable="true" [class.over]="overId() === acc.id"
+                    [attr.aria-expanded]="!isCollapsed(acc.id)"
+                    (click)="toggleCollapse(acc.id)"
+                    (dragstart)="dragId.set(acc.id)"
+                    (dragend)="endDrag()"
+                    (dragover)="$event.preventDefault(); overId.set(acc.id)"
+                    (dragleave)="overId.set(null)"
+                    (drop)="$event.preventDefault(); onDrop(acc.id)">
+              <span class="chev" aria-hidden="true">{{ isCollapsed(acc.id) ? '▸' : '▾' }}</span>
               <span class="dot" [style.background]="acc.color"></span>
               <span class="acc-name">{{ acc.displayName }}</span>
               <span class="acc-mail">{{ acc.email }}</span>
-            </div>
-            @for (f of foldersOf(acc.id); track f.id) {
-              <button class="folder" type="button" [class.sel]="f.id === activeFolderId()" (click)="selectFolder(f)">
-                <span class="f-name">{{ f.name }}</span>
-                @if (f.unread > 0) { <span class="badge">{{ f.unread }}</span> }
-              </button>
+            </button>
+            @if (!isCollapsed(acc.id)) {
+              @for (f of foldersOf(acc.id); track f.id) {
+                <button class="folder" type="button" [class.sel]="f.id === activeFolderId()" (click)="selectFolder(f)">
+                  <span class="f-name">{{ f.name }}</span>
+                  @if (f.unread > 0) { <span class="badge">{{ f.unread }}</span> }
+                </button>
+              }
             }
           }
         </div>
@@ -127,6 +141,12 @@ export class MailShell implements OnInit {
   readonly adding = signal(false);
   readonly query = signal('');
 
+  readonly order = signal<string[]>(this.load(ORDER_KEY));
+  readonly collapsed = signal<string[]>(this.load(COLLAPSED_KEY));
+  readonly dragId = signal<string | null>(null);
+  readonly overId = signal<string | null>(null);
+
+  readonly orderedAccounts = computed(() => orderAccounts(this.accounts(), this.order()));
   readonly activeMessage = computed(() => this.messages().find((m) => m.id === this.activeMessageId()) ?? null);
   readonly activeFolderName = computed(() => this.folders().find((f) => f.id === this.activeFolderId())?.name ?? 'Inbox');
   readonly filteredMessages = computed(() => this.messages().filter((m) => matchesQuery(m, this.query())));
@@ -148,6 +168,47 @@ export class MailShell implements OnInit {
   async onAdded(): Promise<void> {
     this.adding.set(false);
     await this.reload();
+  }
+
+  isCollapsed(id: string): boolean {
+    return this.collapsed().includes(id);
+  }
+
+  toggleCollapse(id: string): void {
+    const next = toggle(this.collapsed(), id);
+    this.collapsed.set(next);
+    this.save(COLLAPSED_KEY, next);
+  }
+
+  endDrag(): void {
+    this.dragId.set(null);
+    this.overId.set(null);
+  }
+
+  onDrop(toId: string): void {
+    const from = this.dragId();
+    this.endDrag();
+    if (!from) return;
+    const next = reorder(this.orderedAccounts().map((a) => a.id), from, toId);
+    this.order.set(next);
+    this.save(ORDER_KEY, next);
+  }
+
+  private load(key: string): string[] {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? '[]');
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private save(key: string, v: string[]): void {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+    } catch {
+      // storage unavailable; order/collapse stay for this session only
+    }
   }
 
   foldersOf(accountId: string): MailFolder[] {
