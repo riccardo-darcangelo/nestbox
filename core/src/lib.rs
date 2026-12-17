@@ -94,8 +94,13 @@ impl<S: SecretStore> Core<S> {
     }
 
     pub fn send_message(&self, draft: Draft) -> Result<()> {
-        let (_, _, smtp_host, smtp_port, email) = self.db.account_endpoint(&draft.account_id)?;
+        let (imap_host, imap_port, smtp_host, smtp_port, email) =
+            self.db.account_endpoint(&draft.account_id)?;
         let secret = self.secrets.load(&draft.account_id)?;
-        smtp::send(&smtp_host, smtp_port, &email, &secret, &email, &draft)
+        let raw = smtp::send(&smtp_host, smtp_port, &email, &secret, &email, &draft)?;
+        // best-effort: keep a copy in the Sent mailbox; a failure must not fail the send
+        let source = ImapSource::new(&imap_host, imap_port, &email, &secret);
+        let _ = source.append_sent(&raw);
+        Ok(())
     }
 }

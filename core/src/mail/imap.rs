@@ -1,5 +1,6 @@
 use super::{MailSource, RawMessage};
 use crate::error::{CoreError, Result};
+use crate::model::FolderRole;
 use ::imap::types::Flag;
 
 pub struct ImapSource {
@@ -28,6 +29,26 @@ impl ImapSource {
         client
             .login(&self.user, &self.pass)
             .map_err(|(e, _)| CoreError::imap(e))
+    }
+
+    /// Store a copy of a sent message in the account's Sent mailbox (best-effort).
+    pub fn append_sent(&self, raw: &[u8]) -> Result<()> {
+        let mut session = self.session()?;
+        let names: Vec<String> = {
+            let listed = session.list(Some(""), Some("*")).map_err(CoreError::imap)?;
+            listed.iter().map(|n| n.name().to_string()).collect()
+        };
+        let sent = names
+            .into_iter()
+            .find(|n| matches!(FolderRole::classify(n), FolderRole::Sent));
+        let res = match sent {
+            Some(mbox) => session
+                .append_with_flags(&mbox, raw, &[Flag::Seen])
+                .map_err(CoreError::imap),
+            None => Ok(()),
+        };
+        let _ = session.logout();
+        res
     }
 }
 
