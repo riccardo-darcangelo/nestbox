@@ -35,3 +35,9 @@ test('collapses an account to hide its folders', async ({ page }) => {
   await page.getByRole('button', { name: /DARCDESIGN/ }).click();
   await expect(page.getByRole('button', { name: 'Sent' })).toBeHidden();
 });
+
+test('shows a unified inbox across accounts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'All inboxes' }).click();
+  await expect(page.getByText('Website relaunch proposal')).toBeVisible();
+});

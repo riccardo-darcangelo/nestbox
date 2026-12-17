@@ -83,3 +83,10 @@
   background: var(--nb-s1); border: 1px solid var(--nb-border); border-radius: var(--nb-radius);
   box-shadow: var(--nb-shadow); display: flex; flex-direction: column; }
 .account-modal-body { padding: 18px 20px 20px; overflow-y: auto; }
+
+.unified { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 10px; margin: 0 0 6px;
+  border: 0; background: transparent; color: var(--nb-text); border-radius: var(--nb-radius-sm);
+  text-align: left; font-weight: 600; font-size: 13px; }
+.unified:hover { background: var(--nb-s2); }
+.unified.sel { background: var(--nb-accent-soft); color: var(--nb-accent); }
+.unified .u-ic { font-size: 14px; }

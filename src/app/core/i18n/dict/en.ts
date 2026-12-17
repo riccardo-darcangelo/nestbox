@@ -6,6 +6,7 @@ export const en: Record<string, string> = {
   'theme.toggle': 'Toggle light/dark',
 
   'mail.search': 'Search',
+  'mail.allInboxes': 'All inboxes',
   'mail.newMail': 'New email',
   'mail.sync': 'Synchronize',
   'mail.empty': 'No messages.',

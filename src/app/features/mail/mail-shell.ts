@@ -7,6 +7,7 @@ import { MailApi } from '../../core/mail-api';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from '../../core/models';
 import { matchesQuery } from '../../core/search';
 import { orderAccounts, reorder, toggle } from '../../core/account-layout';
+import { inboxFolderIds, byDateDesc } from '../../core/inbox';
 import { AccountForm } from '../accounts/account-form';
 
 const ORDER_KEY = 'nestbox.accountOrder.v1';
@@ -25,6 +26,12 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
                  [ngModel]="query()" (ngModelChange)="query.set($event)" [attr.aria-label]="'mail.search' | t" />
         </header>
         <div class="scroll">
+          @if (accounts().length > 1) {
+            <button class="unified" type="button" [class.sel]="unified()" (click)="selectUnified()">
+              <span class="u-ic" aria-hidden="true">✉</span>
+              <span class="u-name">{{ 'mail.allInboxes' | t }}</span>
+            </button>
+          }
           @for (acc of orderedAccounts(); track acc.id) {
             <button class="account" type="button" draggable="true" [class.over]="overId() === acc.id"
                     [attr.aria-expanded]="!isCollapsed(acc.id)"
@@ -41,7 +48,7 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
             </button>
             @if (!isCollapsed(acc.id)) {
               @for (f of foldersOf(acc.id); track f.id) {
-                <button class="folder" type="button" [class.sel]="f.id === activeFolderId()" (click)="selectFolder(f)">
+                <button class="folder" type="button" [class.sel]="!unified() && f.id === activeFolderId()" (click)="selectFolder(f)">
                   <span class="f-name">{{ f.name }}</span>
                   @if (f.unread > 0) { <span class="badge">{{ f.unread }}</span> }
                 </button>
@@ -55,12 +62,13 @@ const COLLAPSED_KEY = 'nestbox.accountCollapsed.v1';
 
       <section class="list" aria-label="Nachrichtenliste">
         <header class="col-head list-head">
-          <h1>{{ activeFolderName() }}</h1>
+          <h1>{{ unified() ? ('mail.allInboxes' | t) : activeFolderName() }}</h1>
           <button class="ghost" type="button" (click)="refresh()" [title]="'mail.sync' | t">⟳</button>
         </header>
         <div class="scroll">
           @for (m of filteredMessages(); track m.id) {
             <button class="row" type="button" [class.sel]="m.id === activeMessageId()" [class.unseen]="!m.seen"
+                    [style.boxShadow]="unified() ? ('inset 3px 0 0 ' + accountColor(m.accountId)) : null"
                     (click)="openMessage(m)">
               <div class="row-top">
                 <span class="from">{{ m.fromName || m.fromAddress }}</span>
@@ -139,6 +147,7 @@ export class MailShell implements OnInit {
   readonly body = signal<MessageBody | null>(null);
   readonly draft = signal<Draft | null>(null);
   readonly adding = signal(false);
+  readonly unified = signal(false);
   readonly query = signal('');
 
   readonly order = signal<string[]>(this.load(ORDER_KEY));
@@ -161,6 +170,10 @@ export class MailShell implements OnInit {
     const all: MailFolder[] = [];
     for (const a of accs) all.push(...(await this.api.listFolders(a.id)));
     this.folders.set(all);
+    if (this.unified()) {
+      await this.selectUnified();
+      return;
+    }
     const inbox = all.find((f) => f.role === 'inbox');
     if (inbox && !this.activeFolderId()) await this.selectFolder(inbox);
   }
@@ -168,6 +181,20 @@ export class MailShell implements OnInit {
   async onAdded(): Promise<void> {
     this.adding.set(false);
     await this.reload();
+  }
+
+  async selectUnified(): Promise<void> {
+    this.unified.set(true);
+    this.activeFolderId.set(null);
+    this.activeMessageId.set(null);
+    this.body.set(null);
+    const all: MessageSummary[] = [];
+    for (const id of inboxFolderIds(this.folders())) all.push(...(await this.api.listMessages(id)));
+    this.messages.set(byDateDesc(all));
+  }
+
+  accountColor(accountId: string): string {
+    return this.accounts().find((a) => a.id === accountId)?.color ?? 'transparent';
   }
 
   isCollapsed(id: string): boolean {
@@ -216,6 +243,7 @@ export class MailShell implements OnInit {
   }
 
   async selectFolder(f: MailFolder): Promise<void> {
+    this.unified.set(false);
     this.activeFolderId.set(f.id);
     this.activeMessageId.set(null);
     this.body.set(null);
@@ -236,6 +264,10 @@ export class MailShell implements OnInit {
     const acc = this.accounts()[0];
     if (!acc) return;
     await this.api.syncAccount(acc.id);
+    if (this.unified()) {
+      await this.selectUnified();
+      return;
+    }
     const f = this.folders().find((x) => x.id === this.activeFolderId());
     if (f) this.messages.set(await this.api.listMessages(f.id));
   }

@@ -6,6 +6,7 @@ export const de: Record<string, string> = {
   'theme.toggle': 'Hell/Dunkel umschalten',
 
   'mail.search': 'Suchen',
+  'mail.allInboxes': 'Alle Eingänge',
   'mail.newMail': 'Neue E-Mail',
   'mail.sync': 'Synchronisieren',
   'mail.empty': 'Keine Nachrichten.',
