@@ -40,6 +40,26 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
         <router-outlet />
       </main>
     </div>
+
+    @if (updater.pending(); as u) {
+      <div class="up-backdrop"></div>
+      <div class="up-modal" role="dialog" aria-modal="true" aria-labelledby="up-title">
+        <h2 id="up-title">{{ 'update.title' | t }} v{{ u.version }}</h2>
+        @if (u.security) {
+          <p class="up-warn security">{{ 'update.security' | t }}</p>
+        } @else if (u.breaking) {
+          <p class="up-warn breaking">{{ 'update.breaking' | t }}</p>
+        }
+        @if (u.notes) { <pre class="up-notes">{{ u.notes }}</pre> }
+        @if (updater.error(); as err) { <p class="up-err">{{ err }}</p> }
+        <div class="up-actions">
+          <button class="up-later" type="button" [disabled]="updater.installing()" (click)="updater.decline()">{{ 'update.later' | t }}</button>
+          <button class="up-accept" type="button" [disabled]="updater.installing()" (click)="updater.accept()">
+            {{ (updater.installing() ? 'update.installing' : 'update.accept') | t }}
+          </button>
+        </div>
+      </div>
+    }
   `,
   styles: [`
     .shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
@@ -60,11 +80,28 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
     .item.active { background: var(--nb-accent-soft); color: var(--nb-accent); }
     .ic { font-size: 18px; line-height: 1; }
     .content { flex: 1; min-width: 0; background: var(--nb-bg); }
+    .up-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; }
+    .up-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 51;
+      width: 460px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow-y: auto;
+      background: var(--nb-s1); border: 1px solid var(--nb-border); border-radius: var(--nb-radius);
+      box-shadow: var(--nb-shadow); padding: 20px 22px; }
+    .up-modal h2 { font-size: 17px; margin: 0 0 12px; }
+    .up-warn { font-size: 13px; font-weight: 600; border-radius: var(--nb-radius-sm); padding: 9px 11px; margin: 0 0 12px; }
+    .up-warn.security { color: var(--nb-danger); background: var(--nb-s2); border-left: 3px solid var(--nb-danger); }
+    .up-warn.breaking { color: var(--nb-accent); background: var(--nb-s2); border-left: 3px solid var(--nb-accent); }
+    .up-notes { font-family: var(--nb-font-ui); font-size: 12px; color: var(--nb-muted); white-space: pre-wrap;
+      background: var(--nb-s2); border-radius: var(--nb-radius-sm); padding: 10px 12px; margin: 0 0 14px; max-height: 240px; overflow-y: auto; }
+    .up-err { color: var(--nb-danger); font-size: 12px; margin: 0 0 10px; }
+    .up-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .up-actions button { padding: 9px 16px; border-radius: var(--nb-radius); font-weight: 600; font-size: 13px; border: 1px solid var(--nb-border); }
+    .up-later { background: var(--nb-s2); color: var(--nb-text); }
+    .up-accept { background: var(--nb-accent); color: var(--nb-accent-contrast); border: 0; }
+    .up-actions button:disabled { opacity: .6; }
   `],
 })
 export class App implements OnInit {
   readonly theme = inject(ThemeService);
-  private readonly updater = inject(Updater);
+  readonly updater = inject(Updater);
   readonly mode = () => this.theme.activeTheme().mode;
 
   ngOnInit(): void {

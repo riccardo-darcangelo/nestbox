@@ -51,4 +51,10 @@ export const de: Record<string, string> = {
   'onboarding.error': 'Verbindung fehlgeschlagen. Bitte Serverdaten prüfen.',
   'accounts.add': 'Postfach hinzufügen',
   'accounts.addTitle': 'Neues Postfach',
+  'update.title': 'Update verfügbar',
+  'update.breaking': 'Diese Version enthält Breaking Changes. Ohne Aktualisierung funktionieren Teile der App womöglich nicht mehr richtig.',
+  'update.security': 'Sicherheitsupdate. Ohne Aktualisierung bleibt ein bekanntes Risiko bestehen.',
+  'update.accept': 'Jetzt aktualisieren',
+  'update.later': 'Später',
+  'update.installing': 'Wird installiert …',
 };
