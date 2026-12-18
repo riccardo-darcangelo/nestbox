@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular component, covered by Playwright e2e */
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({

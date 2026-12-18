@@ -1,7 +1,7 @@
 {
   "name": "nestbox",
-  "version": "0.1.0",
-  "description": "Nestbox — lokaler, quelloffener Desktop-E-Mail-Client für alle Postfächer",
+  "version": "0.0.0",
+  "description": "Local, open-source desktop email client for all your mailboxes",
   "author": "Riccardo D'Arcangelo (DARCDESIGN)",
   "license": "AGPL-3.0-or-later",
   "private": true,
@@ -12,7 +12,13 @@
     "watch": "ng build --watch --configuration development",
     "tauri": "tauri",
     "dev": "tauri dev",
-    "bundle": "tauri build"
+    "bundle": "tauri build",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "e2e": "playwright test",
+    "coverage": "vitest run --coverage",
+    "prepush": "npm run lint && cargo fmt --all --check && cargo clippy -p nestbox-core -- -D warnings && npm run coverage && npm run coverage:rust",
+    "coverage:rust": "node scripts/coverage-rust.mjs"
   },
   "dependencies": {
     "@angular/common": "^22.0.0",
@@ -23,13 +29,22 @@
     "@angular/router": "^22.0.0",
     "@tauri-apps/api": "^2.0.0",
     "rxjs": "~7.8.0",
-    "tslib": "^2.6.0"
+    "tslib": "^2.6.0",
+    "@tauri-apps/plugin-updater": "^2.0.0",
+    "@tauri-apps/plugin-process": "^2.0.0"
   },
   "devDependencies": {
     "@angular/build": "^22.0.0",
     "@angular/cli": "^22.0.0",
     "@angular/compiler-cli": "^22.0.0",
     "@tauri-apps/cli": "^2.0.0",
-    "typescript": "~6.0.0"
+    "typescript": "~6.0.0",
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^5.0.0",
+    "@playwright/test": "^1.49.0",
+    "@vitest/coverage-istanbul": "^5.0.0",
+    "globals": "^15.0.0"
   }
 }

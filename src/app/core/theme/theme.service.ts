@@ -1,16 +1,11 @@
+/* istanbul ignore file -- Angular service, covered by Playwright e2e */
 import { Injectable, signal, computed, effect } from '@angular/core';
-import { NbTheme, ThemeTokens, Typography, Appearance } from './theme.types';
+import { NbTheme, Typography, Appearance } from './theme.types';
+import { themeVars } from './theme-vars';
 import { BUILTIN_THEMES, DEFAULT_TYPOGRAPHY, THEME_D_DARK } from './tokens';
 
 const STORE_KEY = 'nestbox.appearance.v1';
 const CUSTOM_KEY = 'nestbox.customThemes.v1';
-
-const VAR_MAP: Record<keyof ThemeTokens, string> = {
-  bg: '--nb-bg', s0: '--nb-s0', s1: '--nb-s1', s2: '--nb-s2', s3: '--nb-s3',
-  border: '--nb-border', text: '--nb-text', muted: '--nb-muted', subtle: '--nb-subtle',
-  accent: '--nb-accent', accentContrast: '--nb-accent-contrast', accentSoft: '--nb-accent-soft',
-  gold: '--nb-gold', danger: '--nb-danger',
-};
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -62,9 +57,8 @@ export class ThemeService {
   private apply(theme: NbTheme, typo: Typography): void {
     const root = document.documentElement;
     root.setAttribute('data-theme', theme.mode);
-    for (const key of Object.keys(VAR_MAP) as (keyof ThemeTokens)[]) {
-      root.style.setProperty(VAR_MAP[key], theme.tokens[key]);
-    }
+    const vars = themeVars(theme.tokens);
+    for (const prop of Object.keys(vars)) root.style.setProperty(prop, vars[prop]);
     root.style.setProperty('--nb-font-ui', typo.fontUi);
     root.style.setProperty('--nb-font-reading', typo.fontReading);
     root.style.setProperty('--nb-font-scale', String(typo.scale));

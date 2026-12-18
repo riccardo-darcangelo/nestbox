@@ -11,7 +11,7 @@ pub fn send(
     pass: &str,
     from: &str,
     draft: &Draft,
-) -> Result<()> {
+) -> Result<Vec<u8>> {
     let email = Message::builder()
         .from(from.parse::<Mailbox>().map_err(CoreError::smtp)?)
         .to(draft.to.parse::<Mailbox>().map_err(CoreError::smtp)?)
@@ -19,6 +19,7 @@ pub fn send(
         .header(header::ContentType::TEXT_PLAIN)
         .body(draft.body.clone())
         .map_err(CoreError::smtp)?;
+    let raw = email.formatted();
 
     let mailer = SmtpTransport::relay(host)
         .map_err(CoreError::smtp)?
@@ -26,5 +27,5 @@ pub fn send(
         .credentials(Credentials::new(user.into(), pass.into()))
         .build();
     mailer.send(&email).map_err(CoreError::smtp)?;
-    Ok(())
+    Ok(raw)
 }

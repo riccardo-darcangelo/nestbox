@@ -6,6 +6,8 @@ export const en: Record<string, string> = {
   'theme.toggle': 'Toggle light/dark',
 
   'mail.search': 'Search',
+  'mail.allInboxes': 'All inboxes',
+  'mail.error': 'Something went wrong',
   'mail.newMail': 'New email',
   'mail.sync': 'Synchronize',
   'mail.empty': 'No messages.',
@@ -47,4 +49,12 @@ export const en: Record<string, string> = {
   'onboarding.addAccount': 'Add account',
   'onboarding.connecting': 'Connecting …',
   'onboarding.error': 'Connection failed. Please check the server details.',
+  'accounts.add': 'Add mailbox',
+  'accounts.addTitle': 'New mailbox',
+  'update.title': 'Update available',
+  'update.breaking': 'This version contains breaking changes. If you skip it, parts of the app may stop working correctly.',
+  'update.security': 'Security update. If you skip it, you stay exposed to a known risk.',
+  'update.accept': 'Update now',
+  'update.later': 'Later',
+  'update.installing': 'Installing …',
 };

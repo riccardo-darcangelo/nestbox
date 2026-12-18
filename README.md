@@ -110,21 +110,28 @@ run and in Settings.
 - `develop` is the working branch. Do day-to-day work and feature branches here.
 - `main` is the release branch. Merge into `main` only when a version is release-ready.
 
+## Continuous integration
+
+Every push to `develop`, every pull request, and a weekly schedule run the **Verify and analyze** workflow
+(`.github/workflows/verify-and-analyze.yml`): lint, unit tests, Playwright e2e and CodeQL analysis, in order.
+It makes no commits.
+
 ## Releases and versioning
 
-Releases are built by `.github/workflows/release.yml` on GitHub Actions: it builds
-the **Linux** (`.deb`, `.rpm`, `.AppImage`) and **Windows** (`.msi`, NSIS `.exe`)
-installers and publishes them as a GitHub Release.
+The **Release** workflow (`.github/workflows/release.yml`) builds the **Linux**
+(`.deb`, `.rpm`, `.AppImage`) and **Windows** (`.msi`, NSIS `.exe`) installers and
+publishes them as a GitHub Release.
 
-The version is derived automatically from the commit history using
+The next version is derived automatically from the commit history using
 [Conventional Commits](https://www.conventionalcommits.org): `feat:` bumps the
 minor version, `fix:` the patch version, a `!` or `BREAKING CHANGE` the major
-version. No manual version editing is needed. Notable changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+version. The release only creates a tag and injects the version into the build, it
+never commits to a branch, so `develop` and `main` stay clean. The changelog for
+each release is generated into the GitHub Release notes.
 
 The workflow currently runs **only when started manually** (Actions tab, "Run
-workflow"), so nothing ships by accident. When the first release-ready version is
-there, uncomment the `push: branches: [main]` trigger in the workflow to publish a
-release on every push to `main`.
+workflow"). When you are ready to release on every push to `main`, uncomment the
+`push: branches: [main]` trigger in the workflow.
 
 ## Contributing
 

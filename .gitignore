@@ -25,3 +25,12 @@ Thumbs.db
 
 # JetBrains IDE
 .idea/
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Tauri updater signing keys (never commit)
+*.key
+*.key.pub
+.tauri-updater.key*

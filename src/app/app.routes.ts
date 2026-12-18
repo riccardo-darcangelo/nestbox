@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular route table, covered by Playwright e2e */
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [

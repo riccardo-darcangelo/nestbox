@@ -20,3 +20,6 @@ mail-parser.workspace = true
 imap.workspace = true
 native-tls.workspace = true
 lettre.workspace = true
+
+[dev-dependencies]
+serde_json = "1"

@@ -1,3 +1,4 @@
+/* istanbul ignore file -- Angular service, covered by Playwright e2e */
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { Account, MailFolder, MessageSummary, MessageBody, Draft } from './models';
@@ -12,7 +13,8 @@ export class MailApi {
   }
 
   addAccount(account: Omit<Account, 'id' | 'unread'>, secret: string): Promise<Account> {
-    return invoke<Account>('add_account', { account, secret });
+    return inTauri() ? invoke<Account>('add_account', { account, secret })
+                     : Promise.resolve({ ...account, id: 'demo-' + Date.now(), unread: 0 });
   }
 
   listFolders(accountId: string): Promise<MailFolder[]> {
