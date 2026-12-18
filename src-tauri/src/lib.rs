@@ -15,6 +15,12 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let core = Core::open(&dir.join("nestbox.sqlite"), KeyringSecrets)?;
             app.manage(AppState(Arc::new(core)));
+            #[cfg(desktop)]
+            {
+                // Auto-update from GitHub releases; degrade gracefully if unconfigured.
+                let _ = app.handle().plugin(tauri_plugin_updater::Builder::new().build());
+                let _ = app.handle().plugin(tauri_plugin_process::init());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

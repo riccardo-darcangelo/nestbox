@@ -1,8 +1,9 @@
 /* istanbul ignore file -- Angular component, covered by Playwright e2e */
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Logo } from './shared/logo';
 import { ThemeService } from './core/theme/theme.service';
+import { Updater } from './core/updater';
 import { TranslatePipe } from './core/i18n/translate.pipe';
 
 @Component({
@@ -61,7 +62,12 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
     .content { flex: 1; min-width: 0; background: var(--nb-bg); }
   `],
 })
-export class App {
+export class App implements OnInit {
   readonly theme = inject(ThemeService);
+  private readonly updater = inject(Updater);
   readonly mode = () => this.theme.activeTheme().mode;
+
+  ngOnInit(): void {
+    void this.updater.run();
+  }
 }
