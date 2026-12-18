@@ -2,14 +2,14 @@
 import { Injectable, signal } from '@angular/core';
 import { check, Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
-import { updateFlags, isSnoozed, snoozeValue, UpdateFlags } from './update-info';
+import { updateFlags, isSnoozed, snoozeValue, parseNotes, UpdateFlags, NoteLine } from './update-info';
 
 const inTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 const SNOOZE_KEY = 'nestbox.updateSnooze.v1';
 
 export interface PendingUpdate extends UpdateFlags {
   version: string;
-  notes: string;
+  notes: NoteLine[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -27,9 +27,9 @@ export class Updater {
       if (!update) return;
       const version = update.version;
       if (isSnoozed(version, localStorage.getItem(SNOOZE_KEY), Date.now())) return;
-      const notes = update.body ?? '';
+      const body = update.body ?? '';
       this.update = update;
-      this.pending.set({ version, notes, ...updateFlags(update.currentVersion, version, notes) });
+      this.pending.set({ version, notes: parseNotes(body), ...updateFlags(update.currentVersion, version, body) });
     } catch {
       // offline or no release yet: try again next launch
     }
@@ -50,7 +50,8 @@ export class Updater {
 
   decline(): void {
     const p = this.pending();
-    if (p) {
+    // Security updates are only postponed to the next launch, never silenced for 7 days.
+    if (p && !p.security) {
       try {
         localStorage.setItem(SNOOZE_KEY, snoozeValue(p.version, Date.now()));
       } catch {

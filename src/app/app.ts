@@ -50,7 +50,17 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
         } @else if (u.breaking) {
           <p class="up-warn breaking">{{ 'update.breaking' | t }}</p>
         }
-        @if (u.notes) { <pre class="up-notes">{{ u.notes }}</pre> }
+        @if (u.notes.length) {
+          <div class="up-notes">
+            @for (line of u.notes; track $index) {
+              @switch (line.kind) {
+                @case ('heading') { <div class="nh">{{ line.text }}</div> }
+                @case ('item') { <div class="ni">{{ line.text }}</div> }
+                @default { <div class="nt">{{ line.text }}</div> }
+              }
+            }
+          </div>
+        }
         @if (updater.error(); as err) { <p class="up-err">{{ err }}</p> }
         <div class="up-actions">
           <button class="up-later" type="button" [disabled]="updater.installing()" (click)="updater.decline()">{{ 'update.later' | t }}</button>
@@ -89,8 +99,13 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
     .up-warn { font-size: 13px; font-weight: 600; border-radius: var(--nb-radius-sm); padding: 9px 11px; margin: 0 0 12px; }
     .up-warn.security { color: var(--nb-danger); background: var(--nb-s2); border-left: 3px solid var(--nb-danger); }
     .up-warn.breaking { color: var(--nb-accent); background: var(--nb-s2); border-left: 3px solid var(--nb-accent); }
-    .up-notes { font-family: var(--nb-font-ui); font-size: 12px; color: var(--nb-muted); white-space: pre-wrap;
-      background: var(--nb-s2); border-radius: var(--nb-radius-sm); padding: 10px 12px; margin: 0 0 14px; max-height: 240px; overflow-y: auto; }
+    .up-notes { font-size: 12px; background: var(--nb-s2); border-radius: var(--nb-radius-sm);
+      padding: 10px 12px; margin: 0 0 14px; max-height: 240px; overflow-y: auto; }
+    .up-notes .nh { font-weight: 700; color: var(--nb-text); margin: 8px 0 4px; }
+    .up-notes .nh:first-child { margin-top: 0; }
+    .up-notes .ni { color: var(--nb-muted); position: relative; padding-left: 14px; margin: 2px 0; }
+    .up-notes .ni::before { content: '•'; position: absolute; left: 2px; color: var(--nb-accent); }
+    .up-notes .nt { color: var(--nb-muted); margin: 4px 0; }
     .up-err { color: var(--nb-danger); font-size: 12px; margin: 0 0 10px; }
     .up-actions { display: flex; justify-content: flex-end; gap: 10px; }
     .up-actions button { padding: 9px 16px; border-radius: var(--nb-radius); font-weight: 600; font-size: 13px; border: 1px solid var(--nb-border); }

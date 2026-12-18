@@ -32,3 +32,25 @@ export function isSnoozed(version: string, raw: string | null, now: number): boo
 export function snoozeValue(version: string, now: number): string {
   return JSON.stringify({ version, until: now + SNOOZE_MS });
 }
+
+export interface NoteLine {
+  kind: 'heading' | 'item' | 'text';
+  text: string;
+}
+
+// Render release notes (git-cliff markdown) as simple typed lines, no innerHTML.
+export function parseNotes(md: string): NoteLine[] {
+  const out: NoteLine[] = [];
+  for (const raw of md.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^#{1,6}\s+/.test(line)) {
+      out.push({ kind: 'heading', text: line.replace(/^#{1,6}\s+/, '') });
+    } else if (/^[-*]\s+/.test(line)) {
+      out.push({ kind: 'item', text: line.replace(/^[-*]\s+/, '') });
+    } else {
+      out.push({ kind: 'text', text: line });
+    }
+  }
+  return out;
+}

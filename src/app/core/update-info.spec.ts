@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { majorVersion, updateFlags, isSnoozed, snoozeValue } from './update-info';
+import { majorVersion, updateFlags, isSnoozed, snoozeValue, parseNotes } from './update-info';
 
 describe('update-info', () => {
   it('reads the major version', () => {
@@ -28,5 +28,14 @@ describe('update-info', () => {
     expect(isSnoozed('1.0.1', raw, now + 1000)).toBe(false);
     expect(isSnoozed('1.0.0', null, now)).toBe(false);
     expect(isSnoozed('1.0.0', 'garbage', now)).toBe(false);
+  });
+  it('parses notes into headings, items and text', () => {
+    expect(parseNotes('### Features\n- a\n* b\n\nplain\n# Big')).toEqual([
+      { kind: 'heading', text: 'Features' },
+      { kind: 'item', text: 'a' },
+      { kind: 'item', text: 'b' },
+      { kind: 'text', text: 'plain' },
+      { kind: 'heading', text: 'Big' },
+    ]);
   });
 });
